@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><title>Макет доски</title><style>
+body{margin:0;background:#302e2b;color:#ddd;font:14px sans-serif}wc-chess-board{display:block;position:absolute;left:60px;top:70px;width:640px;height:640px;background:conic-gradient(#769656 25%,#eeeed2 0 50%,#769656 0 75%,#eeeed2 0) 0 0/160px 160px}
+.piece{position:absolute;width:12.5%;height:12.5%;background-size:100%;display:grid;place-items:center;font-size:20px}.w{color:#fff}
+.row{position:absolute;left:60px;width:640px;display:flex;justify-content:space-between}.panel{position:absolute;left:720px;top:70px;width:460px;height:640px;background:#262421}
+.game-over-modal-shell-container{position:absolute;left:260px;top:250px;background:#fff;color:#000;padding:40px}</style>
+<div class="row" style="top:35px"><span class="cc-user-username-component">Соперник1</span><div class="clock-component clock-top"><span class="clock-time-monospace">0:59</span></div></div>
+<wc-chess-board class="board"></wc-chess-board><div class="panel"></div>
+<div class="row" style="top:720px"><span class="cc-user-username-component">viktor</span><div class="clock-component clock-bottom"><span class="clock-time-monospace" id="my">1:00</span></div></div>
+<script>
+const B=document.querySelector('wc-chess-board');
+window.setup=(flip)=>{B.innerHTML='';B.classList.toggle('flipped',flip);const o='rnbqkbnr';for(let f=1;f<=8;f++){add('w'+o[f-1],f+'1');add('wp',f+'2');add('bp',f+'7');add('b'+o[f-1],f+'8')}};
+const pos=(p,s)=>{const fl=B.classList.contains('flipped'),x=fl?8-s[0]:s[0]-1,y=fl?s[1]-1:8-s[1];p.style.transform=`translate(${x*100}%,${y*100}%)`};
+window.add=(c,s)=>{const p=document.createElement('div');p.className=`piece ${c} square-${s}`;pos(p,s);B.append(p)};
+window.move=(a,b,ep)=>{const p=B.querySelector('.square-'+a),v=B.querySelector('.square-'+(ep||b));p.className=p.className.replace('square-'+a,'square-'+b);pos(p,b);if(v)setTimeout(()=>v.remove(),120)};
+window.over=t=>{const d=document.createElement('div');d.className='game-over-modal-shell-container';d.textContent=t;document.body.append(d)};
+setup(false);
+</script>
