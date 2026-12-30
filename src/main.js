@@ -1,7 +1,7 @@
 (async () => {
   const CA = globalThis.CA;
   if (CA.started || window.top !== window) return; CA.started = true;
-  const { store, board, fx, cat, toys, chest, audio, skins } = CA;
+  const { store, board, fx, cat, toys, chest, games, audio, skins } = CA;
   await store.load();
 
   const host = document.createElement('div');
@@ -24,6 +24,16 @@
     #bomb .lamp{fill:#4a1210}#bomb.lit .lamp{fill:#ff3b20}
     #verdict{position:absolute;left:50%;top:56px;transform:translate(-50%,-160%);padding:14px 44px 15px;text-align:center;background:#0e0b09f2;border-top:5px solid var(--ash);visibility:hidden;transition:transform .35s cubic-bezier(.2,1.3,.5,1),visibility .35s;white-space:nowrap}
     #verdict.show{visibility:visible;transform:translate(-50%,0)}#verdict strong{display:block;font:900 32px/1.15 Impact,"Arial Narrow",sans-serif;letter-spacing:.5px}#verdict.win{border-color:var(--acid)}#verdict.win strong{color:var(--acid)}#verdict.loss{border-color:var(--ember)}#verdict.loss strong{color:var(--ember)}
+    #verdict{min-width:min(460px,92vw);padding:14px 0 0}#verdict strong{text-transform:uppercase}#verdict.win strong{color:var(--sky)}#verdict.win{border-color:var(--sky)}#verdict>span{display:block;padding-bottom:13px}
+    .mvp{display:flex;align-items:center;gap:14px;padding:9px 24px;background:#2a2420;text-align:left}.mvp img{width:56px;height:56px}.mvp p{margin:0}.mvp small{display:block;color:#b9ae9b;font-size:13px}.mvp b{font-size:23px;line-height:1.2}
+    #games{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;gap:12px;padding:18px;background:#0e0b09f7;pointer-events:auto;overflow:auto}#games.show{display:flex}#games>:first-child{margin-top:auto}#games>:last-child{margin-bottom:auto}
+    h2.small{font-size:28px}h2.good{color:var(--acid)}h2.bad{color:var(--ember)}
+    .picks{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin:12px 0}.pick{display:flex;flex-direction:column;align-items:center;gap:5px;width:220px;padding:20px 14px;background:#2a2420;border-radius:10px;border-bottom:6px solid var(--ember)}.pick:nth-child(2){border-color:var(--sky)}.pick:nth-child(3){border-color:#ff6fa5}.pick:hover{background:#3a332c}.pick img{width:112px}.pick strong{font-size:18px}.pick span{color:#b9ae9b;font-weight:400}
+    .arena{height:min(600px,calc(100vh - 210px));min-height:300px;aspect-ratio:520/600;border:3px solid #5a5046;touch-action:none;cursor:none}
+    .steps{display:flex;gap:7px}.steps i{width:52px;height:9px;border-radius:5px;background:#3a332c}.steps .past{background:var(--sky)}.ask{display:flex;align-items:center;gap:18px;max-width:760px}.ask img{width:92px}.ask h2{text-align:left;font-size:clamp(23px,3vw,34px)}
+    .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(620px,92vw)}.opt{padding:17px;border:2px solid #5a5046;border-radius:10px;font-size:19px;text-align:left}.opt:hover{background:#2a2420}.opt i{margin-right:12px;color:#a89d8b;font-style:normal}.opt.yes{background:#3f7d1f;border-color:var(--acid)}.opt.no{background:#8c2a14;border-color:var(--ember)}.opt.yes i,.opt.no i{color:inherit}
+    .desk{display:flex;flex-wrap:wrap;justify-content:center;gap:22px}.face{width:min(470px,90vw,calc(100vh - 130px));aspect-ratio:1;background:#4a3a42;border-radius:12px;touch-action:none;cursor:crosshair}.kit{width:310px;display:flex;flex-direction:column;gap:13px;justify-content:center}.grp{display:flex;flex-wrap:wrap;gap:7px;align-items:center}.grp>span{width:100%;color:#b9ae9b;font-size:13px}.grp input{flex:1;accent-color:var(--ember)}
+    .dot{width:32px;height:32px;border-radius:50%;border:3px solid #17130f}.dot[aria-pressed=true]{outline:3px solid #fffaf0}.tool{padding:7px 11px;background:#332c25;border-radius:6px}.tool:hover{background:#453c32}.tool[aria-pressed=true]{background:var(--ember);color:#17130f}
     #piano{position:absolute;left:50%;bottom:58px;width:min(980px,94vw);margin-left:calc(min(980px,94vw)/-2);display:none;pointer-events:auto;background:#17130f;border-radius:7px;padding:0 7px 8px;box-shadow:0 12px 30px #000a;user-select:none}
     #piano.show{display:block}.bar{display:flex;justify-content:space-between;align-items:center;height:28px;cursor:move;touch-action:none;font-size:12px}
     .keys{position:relative;height:112px;touch-action:none}.keys b{position:absolute;top:0;width:calc(100%/42);height:100%;background:#fbf6ea;border:1px solid #6b6155;border-radius:0 0 4px 4px;color:#7b7063;font-size:10px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:5px}
@@ -46,18 +56,31 @@
     <div id="bomb"><svg viewBox="0 0 150 130" width="150"><g stroke="#120c08" stroke-width="3"><path d="M14 74h122v18H14zM14 92h122v18H14zM22 56h106v18H22z" fill="#c4392b"/><path d="M42 54v58M108 54v58" stroke="#2a2420" stroke-width="9"/><circle cx="75" cy="58" r="38" fill="#e2d9c6"/><circle cx="50" cy="19" r="12" fill="#e0a53a"/><circle cx="100" cy="19" r="12" fill="#e0a53a"/><path d="M75 58V34M75 58l15 9" stroke-width="5" stroke-linecap="round"/></g><circle class="lamp" cx="75" cy="80" r="6"/><path d="M112 64c16-6 6-28 22-34M38 64C20 60 28 40 12 34" fill="none" stroke="#3fb6e8" stroke-width="3"/></svg></div>
     <div id="cats"></div><div id="bubble" role="status"></div><div id="notes"></div><div id="feed"></div><div id="verdict" role="status"></div>
     <div id="piano"><div class="bar"><span>Рояль последнего дня — играйте клавишами Z–M и Q–P</span><button class="x" aria-label="Закрыть рояль">×</button></div><div class="keys"></div></div>
-    <div id="dock"><button data-do="piano" title="Рояль (Alt+P)">Рояль</button><button data-do="note" title="Надпись (Alt+T)">Надпись</button><button data-do="chest"></button></div>
+    <div id="dock"><button data-do="piano" title="Рояль (Alt+P)">Рояль</button><button data-do="note" title="Надпись (Alt+T)">Надпись</button><button data-do="games">Забавы</button><button data-do="chest"></button></div>
+    <div id="games" role="dialog" aria-label="Забавы" aria-modal="true"></div>
     <div id="chest" role="dialog" aria-label="Сундук" aria-modal="true"></div>
   </div>`;
   document.documentElement.append(host);
   const root = shadow.getElementById('root'), dockChest = shadow.querySelector('[data-do=chest]');
   // Набор текста внутри надстройки не должен дёргать горячие клавиши сайта.
   for (const t of ['keydown', 'keyup', 'keypress']) host.addEventListener(t, e => e.stopPropagation());
-  fx.init(root); cat.init(root); toys.init(root); chest.init(root);
+  fx.init(root); cat.init(root); toys.init(root); chest.init(root); games.init(root);
 
+  const on = k => store.settings.on && store.settings[k];
   const css = document.createElement('style'); css.id = 'chess-apokalips-skins'; document.head.append(css);
   // Если сайт запретит data-картинки, лучше обычные фигуры, чем невидимые.
   const imagesOk = await new Promise(r => { const i = new Image(); i.onload = () => r(true); i.onerror = () => r(false); i.src = skins.svg('p', null, 'w'); });
+  // Павшего короля прячем отдельным правилом, сами фигуры сайта не трогаем.
+  const tomb = document.createElement('style'); document.head.append(tomb);
+  let buried = false;
+  const revive = () => { tomb.textContent = ''; buried = false; };
+  function bury(code, rect) {
+    if (!on('destruction')) return;
+    const url = board.picture(code) ?? skins.svg('k', null, code[0]);
+    audio.crack(); fx.crumble(rect, url); buried = true;
+    tomb.textContent = `wc-chess-board .piece.${code},chess-board .piece.${code}{opacity:0!important}`;
+    setTimeout(() => audio.boom(1.1), 620);
+  }
   CA.applySkins = () => {
     const s = store.settings;
     if (!s.on || !s.skins || !imagesOk) { css.textContent = ''; return; }
@@ -69,7 +92,6 @@
     }
     css.textContent = rules.join('\n');
   };
-  const on = k => store.settings.on && store.settings[k];
   let wasLite = store.settings.lite;
   function apply() {
     root.classList.toggle('lite', store.settings.lite);
@@ -79,11 +101,11 @@
     cat.show(!!(on('cat') && board.el));
     dockChest.textContent = `Сундук ×${store.chests}`; dockChest.style.display = store.settings.chests ? '' : 'none';
     if (!on('fire')) { fx.fire(0); toys.doom.off(); }
-    if (!store.settings.on) fx.clear();
+    if (!store.settings.on) { fx.clear(); revive(); games.close(); chest.close(); }
     if (!store.settings.music) audio.stopLoop();
   }
 
-  let demo = 0;
+  let demo = 0, after = 0;
   function capture(d) {
     if (!store.settings.on) return;
     const { code, rect, byMe } = d, x = rect.x + rect.w / 2, y = rect.y + rect.h / 2, big = 'qr'.includes(code[1]);
@@ -104,29 +126,38 @@
     fx.hole(x, y); audio.boom(1.4); audio.crack(); cat.den(x, y, 7600);
   }
   function endDoom() { fx.fire(0); toys.doom.off(); }
-  function finish(result, reward) {
+  function finish(result, reward, mate) {
     clearInterval(demo); demo = 0; endDoom(); if (!store.settings.on || result === 'none') return;
-    toys.judge(result);
+    toys.judge(result, mate);
     if (result === 'win') { audio.win(); cat.say('win'); }
     if (result === 'loss') { audio.lose(); cat.say('lose'); if (on('destruction')) { audio.boom(1.8); for (let i = 0; i < 6; i++) fx.crackAt(Math.random() * innerWidth, Math.random() < .5 ? 20 : innerHeight - 20, 170, 14); cat.jolt(); } }
-    if (result === 'win' && reward && store.settings.chests) { store.chests++; store.save('chests'); apply(); setTimeout(() => { if (on('chests')) chest.show(); }, 3600); }
+    if (result === 'win' && reward) {
+      if (store.settings.chests) { store.chests++; store.save('chests'); apply(); }
+      clearTimeout(after); after = setTimeout(() => { if (on('games')) games.hub(true); else if (on('chests')) chest.show(true); }, 4800);
+    }
   }
   function clock(sec) { toys.doom.set(sec); fx.fire(Math.min(1, .35 + (15 - sec) / 15 * .65)); }
 
   board.on('board', apply);
-  board.on('newgame', () => { endDoom(); fx.clear(); cat.wake(); });
+  // Новая партия важнее забав: всё, что закрывает доску, немедленно убирается.
+  const clearDesk = () => { clearTimeout(after); games.close(); if (chest.auto) chest.close(); if (buried) revive(); };
+  board.on('move', clearDesk);
+  board.on('mate', d => bury(d.loser + 'k', d.rect));
+  board.on('newgame', () => { clearDesk(); chest.close(); endDoom(); fx.clear(); cat.wake(); });
   board.on('capture', capture);
   board.on('clock', ({ sec, ticking }) => {
     if (demo || !on('fire')) return;
     if (toys.doom.on ? sec > 20 : false) return endDoom();
     if (toys.doom.on || (ticking && sec <= 15)) { if (!toys.doom.on) cat.say('fire'); clock(sec); }
   });
-  board.on('gameover', ({ result, played }) => { if (played) finish(result, true); else endDoom(); });
+  board.on('gameover', ({ result, played }) => { if (played) finish(result, true, buried); else endDoom(); });
 
   const act = {
     piano: toys.piano, note: toys.note,
     chest: () => { if (store.chests) chest.show(); else cat.say('idle'); },
     boom: () => { const b = board.box(); if (b) capture({ code: (board.mine() === 'w' ? 'b' : 'w') + 'q', by: board.mine() + 'n', byMe: true, rect: { x: b.left + b.width * .5, y: b.top + b.height * .375, w: b.width / 8, h: b.width / 8 } }); },
+    games: () => games.hub(),
+    king: () => { const c = (board.mine() === 'w' ? 'b' : 'w') + 'k', sq = board.squareOf(c); if (!sq || buried) return; bury(c, board.rect(sq)); setTimeout(() => toys.judge('win', true), 1300); setTimeout(revive, 6500); },
     hole, fire: () => {
       if (demo) return; let s = 15; cat.say('fire');
       demo = setInterval(() => { s -= .1; if (s <= 0) { clearInterval(demo); demo = 0; endDoom(); } else clock(s); }, 100); clock(s);

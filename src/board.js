@@ -7,7 +7,7 @@
   const emit = (e, d) => (handlers[e] ?? []).forEach(f => f(d));
 
   let el = null, mo = null, prev = null, timer = 0, retries = 0;
-  let liveMoves = 0, ended = false, lastSec = null;
+  let liveMoves = 0, ended = false, lastSec = null, lastMover = null, mateSeen = 0, mated = false;
 
   const visible = n => { const r = n?.getBoundingClientRect(); return !!r && r.width > 1 && r.height > 1; };
   const findBoard = () => [...document.querySelectorAll('wc-chess-board, chess-board')].filter(visible)
@@ -40,7 +40,7 @@
     if (cur.size < 2) return;
     const old = prev; prev = cur;
     if (isStart(cur)) {
-      if (!old || !isStart(old) || ended) { liveMoves = 0; ended = false; lastSec = null; emit('newgame'); }
+      if (!old || !isStart(old) || ended) { liveMoves = 0; ended = mated = false; mateSeen = 0; lastSec = null; emit('newgame'); }
       return;
     }
     if (!old) return;
@@ -48,7 +48,7 @@
     if (!changed.length) return;
     // Ход меняет 2–4 клетки; премув может склеить два хода. Больше — позицию просто перелистнули.
     if (changed.length > 7 || cur.size > old.size) return;
-    if (!ended) liveMoves++;
+    if (!ended) { liveMoves++; const to = changed.map(s => cur.get(s)).filter(Boolean); if (to.length && to.every(c => c[0] === to[0][0])) lastMover = to[0][0]; }
     emit('move');
     for (const c of 'wb') {
       let lost = count(old, c) - count(cur, c);
@@ -98,11 +98,23 @@
     return 'unknown';
   }
 
+  // Мат виден по решётке в записи последнего хода; окно итога приходит позже.
+  function mateSign() {
+    const n = [...document.querySelectorAll('[class*="move-list"] .node, [class*="move-list"] [data-ply]')].filter(visible).at(-1);
+    return !!n && n.textContent.trim().endsWith('#');
+  }
+  const mateText = t => /checkmate|(^|[^а-яёіїґ])мат(ом)?(?![а-яёіїґ])/i.test(t);
+  function mate(loser) { if (mated) return; mated = true; const sq = [...(prev ?? [])].find(([, c]) => c === loser + 'k')?.[0]; if (sq) emit('mate', { loser, sq, rect: rect(sq) }); }
+  function picture(code) {
+    const p = el?.querySelector('.piece.' + code), m = p && getComputedStyle(p).backgroundImage.match(/^url\("(.+)"\)$/);
+    return m?.[1] ?? null;
+  }
+
   let overSince = 0;
   function poll() {
     const b = findBoard();
     if (b !== el) {
-      mo?.disconnect(); el = b; prev = null; liveMoves = 0; ended = false; lastSec = null;
+      mo?.disconnect(); el = b; prev = null; liveMoves = 0; ended = mated = false; mateSeen = 0; lastMover = null; lastSec = null;
       if (el) { mo = new MutationObserver(queue); mo.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); settle(); }
       emit('board', el);
     }
@@ -112,15 +124,19 @@
       emit('clock', { sec, ticking: lastSec !== null && sec < lastSec && lastSec - sec < 3 });
       lastSec = sec;
     }
+    if (!ended && liveMoves >= 4 && !mated && mateSign()) { mateSeen ||= Date.now(); if (lastMover && Date.now() - mateSeen > 250) mate(lastMover === 'w' ? 'b' : 'w'); }
     if (!ended) {
       const res = result();
       if (res) {
         // Модальное окно дописывает текст не сразу — подождём, если он пока неясен.
         overSince ||= Date.now();
-        if (res !== 'unknown' || Date.now() - overSince > 2500) { ended = true; overSince = 0; emit('gameover', { result: res, played: liveMoves >= 4 }); }
+        if (res !== 'unknown' || Date.now() - overSince > 2500) { ended = true; overSince = 0;
+          const m = [...document.querySelectorAll('[class*="game-over-modal"], [class*="game-over-header"]')].find(visible);
+          if (liveMoves >= 4 && /win|loss/.test(res) && m && mateText(m.textContent)) mate(res === 'win' ? (mine() === 'w' ? 'b' : 'w') : mine());
+          emit('gameover', { result: res, played: liveMoves >= 4 }); }
       } else overSince = 0;
     }
   }
 
-  CA.board = { on, mine, name, rect, get el() { return el; }, box: () => el?.isConnected ? el.getBoundingClientRect() : null, start() { poll(); setInterval(poll, 120); } };
+  CA.board = { on, mine, name, rect, picture, squareOf: code => [...(prev ?? [])].find(([, c]) => c === code)?.[0], get el() { return el; }, box: () => el?.isConnected ? el.getBoundingClientRect() : null, start() { poll(); setInterval(poll, 120); } };
 })();

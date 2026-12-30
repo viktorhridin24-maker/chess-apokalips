@@ -4,7 +4,7 @@ body{margin:0;background:#302e2b;color:#ddd;font:14px sans-serif}wc-chess-board{
 .row{position:absolute;left:60px;width:640px;display:flex;justify-content:space-between}.panel{position:absolute;left:720px;top:70px;width:460px;height:640px;background:#262421}
 .game-over-modal-shell-container{position:absolute;left:260px;top:250px;background:#fff;color:#000;padding:40px}</style>
 <div class="row" style="top:35px"><span class="cc-user-username-component">Соперник1</span><div class="clock-component clock-top"><span class="clock-time-monospace">0:59</span></div></div>
-<wc-chess-board class="board"></wc-chess-board><div class="panel"></div>
+<wc-chess-board class="board"></wc-chess-board><div class="panel move-list-x"><span class="node" id="san">e4</span></div>
 <div class="row" style="top:720px"><span class="cc-user-username-component">viktor</span><div class="clock-component clock-bottom"><span class="clock-time-monospace" id="my">1:00</span></div></div>
 <script>
 const B=document.querySelector('wc-chess-board');

@@ -80,6 +80,17 @@
     puff(rect.x + s / 2, rect.y + s / 2, 16, s / 3);
     wake();
   }
+  // Король не разлетается, а осыпается: сперва трещит, потом куски валятся вниз.
+  function crumble(rect, url) {
+    const im = image(url), c = lite() ? 3 : 5, s = rect.w, P = [];
+    for (let y = 0; y <= c; y++) P.push(Array.from({ length: c + 1 }, (_, x) => [(x + (x % c ? R(-.28, .28) : 0)) / c, (y + (y % c ? R(-.28, .28) : 0)) / c]));
+    for (let y = 0; y < c; y++) for (let x = 0; x < c; x++) {
+      const poly = [P[y][x], P[y][x + 1], P[y + 1][x + 1], P[y + 1][x]], gx = poly.reduce((a, p) => a + p[0], 0) / 4, gy = poly.reduce((a, p) => a + p[1], 0) / 4;
+      shards.push({ im, poly, gx, gy, s, x: rect.x + gx * s, y: rect.y + gy * s, vx: R(-70, 70), vy: R(-60, 20), a: 0, w: R(-5, 5), t: R(5, 7), wait: .55 + y * .11 + R(0, .16), hit: false });
+    }
+    setTimeout(() => puff(rect.x + s / 2, rect.y + s * .8, 18, s / 3), 700);
+    wake();
+  }
   function puff(x, y, n = 12, size = 16) {
     if (lite()) n = n / 3 | 0;
     for (let i = 0; i < n; i++) dust.push({ x, y, vx: R(-120, 120), vy: R(-130, 60), r: R(size * .4, size), t: R(.4, 1), T: 1 });
@@ -118,6 +129,8 @@
     }
     g.globalAlpha = 1;
     for (const s of shards) {
+      const held = s.wait > 0; if (held) s.wait -= dt;
+      else {
       s.t -= dt; s.vy += 1250 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.a += s.w * dt;
       const wall = s.x < 6 || s.x > W - 6, floor = s.y > H - 10;
       if (wall || floor) {
@@ -126,7 +139,8 @@
         if (wall) { s.vx *= -.45; s.x = Math.max(7, Math.min(W - 7, s.x)); }
         if (floor) { s.vy *= -.35; s.vx *= .7; s.w *= .5; s.y = H - 11; }
       }
-      g.save(); g.globalAlpha = Math.min(1, Math.max(0, s.t * 2)); g.translate(s.x, s.y); g.rotate(s.a); g.scale(s.s, s.s);
+      }
+      g.save(); g.globalAlpha = Math.min(1, Math.max(0, s.t * 2)); const q = held ? (s.gx - .5) * s.s * .1 * Math.max(0, .55 - s.wait) : 0; g.translate(s.x + q + (held ? R(-1, 1) : 0), s.y); g.rotate(s.a); g.scale(s.s, s.s);
       if (s.rock) { path(s.poly); g.closePath(); g.fillStyle = '#4a453e'; g.strokeStyle = '#d9ccb0'; g.lineWidth = .09; g.fill(); g.stroke(); }
       else if (s.im.complete && s.im.naturalWidth) {
         g.translate(-s.gx, -s.gy); path(s.poly); g.closePath(); g.save(); g.clip(); g.drawImage(s.im, 0, 0, 1, 1); g.restore();
@@ -150,7 +164,7 @@
       fireC = root.querySelector('#fire'); fxC = root.querySelector('#fx'); fire = fireC.getContext('2d'); g = fxC.getContext('2d');
       resize(); addEventListener('resize', resize);
     },
-    resize, shatter, crackAt, puff, beam, hole, calm,
+    resize, crumble, shatter, crackAt, puff, beam, hole, calm,
     fire(v) { heatGoal = v; if (v) wake(); },
     clear() { shards = []; dust = []; beams = []; cracks = []; holes = []; heatGoal = heat = 0; wake(); }
   };

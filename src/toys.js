@@ -79,11 +79,21 @@
     off() { armed = false; clearTimeout(bT); root.classList.remove('doom'); CA.audio.stopLoop(); }
   };
 
-  function judge(kind) {
-    const [h, p] = { win: ['Апокалипсис отменён', CA.store.settings.chests ? 'Мир спасён. Сундук ваш.' : 'Мир спасён.'], loss: ['Апокалипсис состоялся', 'Кот просит реванша.'], draw: ['Апокалипсис перенесён', 'Стороны разошлись миром.'], unknown: ['Партия окончена', 'Пепел оседает.'] }[kind] ?? [];
-    if (!h) return;
-    verdict.className = 'show ' + kind; verdict.replaceChildren(Object.assign(document.createElement('strong'), { textContent: h }), Object.assign(document.createElement('span'), { textContent: p }));
-    clearTimeout(judge.t); judge.t = setTimeout(() => verdict.className = '', 4600);
+  function judge(kind, mate) {
+    const T = {
+      win: ['Спецназ победил', mate ? 'Король соперника рассыпался' : 'Соперник повержен'],
+      loss: ['Террористы победили', mate ? 'Ваш король рассыпался' : 'Апокалипсис состоялся'],
+      draw: ['Ничья', 'Апокалипсис перенесён'], unknown: ['Партия окончена', 'Пепел оседает']
+    }[kind];
+    if (!T) return;
+    const line = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
+    verdict.className = 'show ' + kind; verdict.replaceChildren(line('strong', T[0]), line('span', T[1]));
+    if (kind === 'win' || kind === 'loss') {
+      const me = kind === 'win', side = me ? CA.board.mine() : CA.board.mine() === 'w' ? 'b' : 'w', mvp = document.createElement('div'), who = document.createElement('p'), pic = document.createElement('img');
+      pic.src = CA.skins.svg('k', me && CA.store.settings.skins ? CA.store.skinFor('k') : null, side); pic.alt = '';
+      who.append(line('small', mate ? 'Лучший игрок: поставил мат' : 'Лучший игрок партии'), line('b', CA.board.name(me))); mvp.className = 'mvp'; mvp.append(pic, who); verdict.append(mvp);
+    }
+    clearTimeout(judge.t); judge.t = setTimeout(() => verdict.className = '', 5000);
   }
 
   CA.toys = {

@@ -4,12 +4,13 @@
   const { svg, roll, title, wearName, FINISHES, RARITY } = CA.skins;
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const card = it => { const c = el('div', 'card'); c.style.setProperty('--r', RARITY[FINISHES[it.f].rarity].color); const i = el('img'); i.src = svg(it.t, it, 'b'); i.alt = title(it.t, it); c.append(i); return c; };
-  let box, open = false;
+  let box, open = false, auto = false;
+  const close = () => { if (!open) return; open = false; box.classList.remove('show'); box.replaceChildren(); };
 
-  async function show() {
-    if (open || CA.store.chests < 1) return;
+  async function show(byItself = false) {
+    if (open || CA.games.open || CA.store.chests < 1) return;
+    auto = byItself === true;
     open = true; box.replaceChildren(); box.classList.add('show');
-    const close = () => { open = false; box.classList.remove('show'); box.replaceChildren(); };
     box.append(el('h2', '', 'Сундук «Конец света»'), el('p', 'sub', `Осталось сундуков: ${CA.store.chests}`));
     const lid = el('button', 'lid'); lid.setAttribute('aria-label', 'Открыть сундук');
     lid.innerHTML = '<svg viewBox="0 0 200 130" width="300"><path d="M20 58C20 22 50 12 100 12s80 10 80 46z" fill="#7d3b14" stroke="#120c08" stroke-width="5"/><path d="M20 58h160v60H20z" fill="#9c4f1c" stroke="#120c08" stroke-width="5"/><path d="M48 18v100M152 18v100" stroke="#e0a53a" stroke-width="11"/><path d="M20 58h160" stroke="#120c08" stroke-width="5"/><path d="M84 48h32v26l-16 12-16-12z" fill="#e0a53a" stroke="#120c08" stroke-width="4"/><circle cx="100" cy="62" r="5" fill="#120c08"/><path d="M60 60l12 20-6 14 14 22M140 40l-10 14" fill="none" stroke="#ff7a2a" stroke-width="3"/></svg>';
@@ -39,5 +40,5 @@
     };
     go.focus();
   }
-  CA.chest = { init(r) { box = r.querySelector('#chest'); box.addEventListener('keydown', e => { if (e.key === 'Escape') { open = false; box.classList.remove('show'); box.replaceChildren(); } }); }, show, get open() { return open; } };
+  CA.chest = { init(r) { box = r.querySelector('#chest'); box.addEventListener('keydown', e => { if (e.key === 'Escape') close(); }); }, show, close, get open() { return open; }, get auto() { return auto; } };
 })();

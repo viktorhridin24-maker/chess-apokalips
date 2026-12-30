@@ -54,6 +54,7 @@
     hive: { name: 'Янтарный улей', rarity: 'epic', draw: r => base('#f0a818') + rep(42, i => { const y = (i / 6) | 0, x = (i % 6) * 9 + (y % 2) * 4.5; return `<path d="M${x} ${y * 7 - 2}l4 2.300v4.600l-4 2.300-4-2.300v-4.600z" fill="${r() > .7 ? '#ffe07a' : '#d98508'}" stroke="#6b3a00" stroke-width=".8"/>`; }) },
     lava: { name: 'Лавовая корка', rarity: 'legend', draw: r => base('#1c1210') + zig(r, 6, '#ff4a12', 2.6) + zig(r, 3, '#ffc22e', 1.1) },
     malachite: { name: 'Малахитовая шкатулка', rarity: 'legend', draw: r => { const x = 10 + r() * 25, y = 8 + r() * 25; return base('#0c6b4e') + rep(11, i => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${36 - i * 3.3}" fill="${['#0c6b4e', '#2fc08c', '#084a37', '#7ee6bd'][i % 4]}"/>`); } },
+    makeup: { name: 'Авторский макияж', rarity: 'epic', gift: true, draw: () => base('#f0a7a0') },
     doom: { name: 'Судный день', rarity: 'doom', draw: r => base('#3a0610') + rep(18, i => { const a = i * Math.PI / 9, b = a + .17; return `<path d="M22.500 26L${(22.5 + 50 * Math.cos(a)).toFixed(1)} ${(26 + 50 * Math.sin(a)).toFixed(1)}L${(22.5 + 50 * Math.cos(b)).toFixed(1)} ${(26 + 50 * Math.sin(b)).toFixed(1)}z" fill="${i % 2 ? '#ff7a1a' : '#c8ff3d'}"/>`; }) + '<circle cx="22.500" cy="26" r="5" fill="#fff3b0"/>' + blobs(r, 8, ['#3a0610', '#fff3b0'], .4, 1.1) }
   };
 
@@ -65,18 +66,19 @@
   const cache = new Map();
   // Контур светлый у белых и тёмный у чёрных, чтобы стороны никогда не путались.
   function svg(type, item, side) {
-    const key = [type, item?.f, item?.wear, item?.seed, side].join();
+    const key = [type, item?.f, item?.wear, item?.seed, item?.img && item.id, side].join();
     if (cache.has(key)) return cache.get(key);
     const outline = side === 'w' ? '#fffaf0' : '#0d0b0a';
     const outer = side === 'w' ? '#2b2622' : '#0d0b0a';
-    const body = item
+    const pic = u => `<image x="-1" y="-1" width="47" height="47" href="${u}"/>`;
+    const body = item?.img ? pic(item.img) : item
       ? FINISHES[item.f].draw(rng(item.seed)) + scratches(item.wear, item.seed)
       : base(side === 'w' ? '#f7f3ea' : '#4d4844');
     const out = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 47 47" width="188" height="188"><defs><clipPath id="c">${SHAPES[type]}</clipPath></defs>` +
       `<g stroke-linejoin="round" fill="${outer}" stroke="${outer}" stroke-width="${side === 'w' ? 5 : 3.6}">${SHAPES[type]}</g>` +
       `<g stroke-linejoin="round" fill="${outline}" stroke="${outline}" stroke-width="${side === 'w' ? 3 : 3}">${SHAPES[type]}</g>` +
       `<g clip-path="url(#c)">${body}<path d="M22.500-2h30v50h-20z" fill="#000" fill-opacity=".16"/></g>` +
-      `<g fill="none" stroke="#0d0b0a" stroke-opacity=".8" stroke-width="1.500" stroke-linecap="round">${DETAIL[type]}</g></svg>`;
+      `<g fill="none" stroke="#0d0b0a" stroke-opacity=".8" stroke-width="1.500" stroke-linecap="round">${item?.img ? '' : DETAIL[type]}</g>${item?.deco ? pic(item.deco) : ''}</svg>`;
     const url = 'data:image/svg+xml,' + encodeURIComponent(out);
     if (cache.size > 300) cache.clear();
     cache.set(key, url);
@@ -89,7 +91,7 @@
   function roll(rand = Math.random) {
     let t = rand() * 100, rarity = 'common';
     for (const [k, v] of Object.entries(RARITY)) { if ((t -= v.w) < 0) { rarity = k; break; } }
-    const pool = Object.keys(FINISHES).filter(k => FINISHES[k].rarity === rarity);
+    const pool = Object.keys(FINISHES).filter(k => FINISHES[k].rarity === rarity && !FINISHES[k].gift);
     return { id: Date.now().toString(36) + Math.floor(rand() * 1e6).toString(36), t: 'pnbrqk'[(rand() * 6) | 0], f: pool[(rand() * pool.length) | 0], wear: +(rand() ** 1.6).toFixed(4), seed: (rand() * 1e9) | 0 };
   }
   const title = (type, item) => item ? `${NAMES[type]} | ${FINISHES[item.f].name}` : NAMES[type];
