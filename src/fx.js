@@ -12,11 +12,14 @@
     return Array.from({ length: 37 }, (_, i) => { const t = i / 36 * (stops.length - 1), k = Math.min(t | 0, stops.length - 2), f = t - k; return stops[k].map((v, j) => v + (stops[k + 1][j] - v) * f); });
   })();
 
+  const lite = () => CA.store.settings.lite;
+  let cell = 7;
   function resize() {
+    cell = lite() ? 16 : 7;
     W = innerWidth; H = innerHeight;
-    const d = Math.min(devicePixelRatio || 1, 2);
+    const d = lite() ? 1 : Math.min(devicePixelRatio || 1, 2);
     for (const c of [fireC, fxC]) { c.width = W * d; c.height = H * d; c.getContext('2d').setTransform(d, 0, 0, d, 0, 0); }
-    fw = Math.ceil(W / 7); fh = Math.ceil(H / 7);
+    fw = Math.ceil(W / cell); fh = Math.ceil(H / cell);
     cells = new Uint8Array(fw * fh);
     small = new OffscreenCanvas(fw, fh); sg = small.getContext('2d'); img = sg.createImageData(fw, fh);
   }
@@ -27,7 +30,7 @@
   function stepFire() {
     const base = (fh - 1) * fw;
     for (let x = 0; x < fw; x++) cells[base + x] = heat > .02 ? Math.min(36, (26 + 10 * heat) | 0) : 0;
-    const cool = 3.1 - heat * 1.15; // чем меньше времени, тем выше языки
+    const cool = (3.1 - heat * 1.15) * cell / 7; // чем меньше времени, тем выше языки
     for (let y = 1; y < fh; y++) for (let x = 0; x < fw; x++) {
       const v = cells[y * fw + x], r = Math.random();
       const nx = Math.max(0, Math.min(fw - 1, x + ((r * 3) | 0) - 1));
@@ -46,7 +49,7 @@
     if (b) { const p = new Path2D(); p.rect(0, 0, W, H); p.rect(b.left - 30, b.top - 58, b.width + 36, b.height + 116); fire.clip(p, 'evenodd'); }
     fire.imageSmoothingEnabled = false;
     fire.globalAlpha = calm.matches ? .45 : .85;
-    fire.drawImage(small, 0, 0, fw * 7, fh * 7);
+    fire.drawImage(small, 0, 0, fw * cell, fh * cell);
     fire.restore();
   }
 
@@ -60,13 +63,13 @@
       arms.push({ w: 1.7, pts });
     }
     cracks.push({ x, y, arms, t: life });
-    if (cracks.length > 24) cracks.shift();
+    if (cracks.length > (lite() ? 7 : 24)) cracks.shift();
     wake();
   }
   const image = url => { const i = new Image(); i.src = url; return i; };
 
   function shatter(rect, url) {
-    const im = image(url), n = 9, cx = .5, cy = .55, ang = Array.from({ length: n }, (_, i) => (i + R(-.3, .3)) / n * 6.28);
+    const im = image(url), n = lite() ? 5 : 9, cx = .5, cy = .55, ang = Array.from({ length: n }, (_, i) => (i + R(-.3, .3)) / n * 6.28);
     const s = rect.w, dir = rect.x + s / 2 < W / 2 ? 1 : R(-1, 1) > 0 ? 1 : -1;
     for (let i = 0; i < n; i++) {
       const a = ang[i], b = ang[(i + 1) % n] + (i === n - 1 ? 6.28 : 0), m = (a + b) / 2;
@@ -78,6 +81,7 @@
     wake();
   }
   function puff(x, y, n = 12, size = 16) {
+    if (lite()) n = n / 3 | 0;
     for (let i = 0; i < n; i++) dust.push({ x, y, vx: R(-120, 120), vy: R(-130, 60), r: R(size * .4, size), t: R(.4, 1), T: 1 });
     wake();
   }
@@ -94,7 +98,7 @@
   function frame(now) {
     const dt = Math.min(.04, (now - last) / 1000); last = now;
     heat += (heatGoal - heat) * Math.min(1, dt * 2.2);
-    if (now - fireAt > 38 && (heat > .01 || heatGoal > 0)) { fireAt = now; stepFire(); drawFire(); }
+    if (now - fireAt > (lite() ? 80 : 38) && (heat > .01 || heatGoal > 0)) { fireAt = now; stepFire(); drawFire(); }
     g.clearRect(0, 0, W, H); g.lineJoin = 'round'; g.lineCap = 'round';
 
     for (const h of holes) {
@@ -146,7 +150,7 @@
       fireC = root.querySelector('#fire'); fxC = root.querySelector('#fx'); fire = fireC.getContext('2d'); g = fxC.getContext('2d');
       resize(); addEventListener('resize', resize);
     },
-    shatter, crackAt, puff, beam, hole, calm,
+    resize, shatter, crackAt, puff, beam, hole, calm,
     fire(v) { heatGoal = v; if (v) wake(); },
     clear() { shards = []; dust = []; beams = []; cracks = []; holes = []; heatGoal = heat = 0; wake(); }
   };

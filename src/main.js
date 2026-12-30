@@ -14,7 +14,7 @@
     #root{position:absolute;inset:0;overflow:hidden;font:600 14px/1.3 "Trebuchet MS","Segoe UI",sans-serif;color:var(--ash)}
     canvas#fire,canvas#fx{position:absolute;inset:0;width:100%;height:100%}
     .cat{position:absolute;left:0;top:0;width:104px;height:128px;pointer-events:none;cursor:grab;touch-action:none;filter:drop-shadow(0 8px 6px #0007);will-change:transform}
-    .cat:active{cursor:grabbing}.cat svg{display:block;pointer-events:none}.cat{pointer-events:auto}
+    .lite .cat{filter:none}.cat:active{cursor:grabbing}.cat svg{display:block;pointer-events:none}.cat{pointer-events:auto}
     #bubble{position:absolute;left:0;top:0;max-width:220px;padding:9px 13px;background:#fffaf0;color:#17130f;border-radius:12px;font-size:15px;text-align:center;opacity:0;transition:opacity .15s}
     #bubble.show{opacity:1}#bubble:after{content:"";position:absolute;left:calc(50% - 7px);bottom:-7px;border:7px solid transparent;border-top-color:#fffaf0;border-bottom:0}
     #feed{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
@@ -70,7 +70,10 @@
     css.textContent = rules.join('\n');
   };
   const on = k => store.settings.on && store.settings[k];
+  let wasLite = store.settings.lite;
   function apply() {
+    root.classList.toggle('lite', store.settings.lite);
+    if (wasLite !== store.settings.lite) { wasLite = store.settings.lite; fx.resize(); }
     CA.applySkins();
     host.style.display = store.settings.on && board.el ? '' : 'none';
     cat.show(!!(on('cat') && board.el));

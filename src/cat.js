@@ -101,7 +101,7 @@
     show(v) { if (v && !main()) { make(true); wake(); setTimeout(() => say('hello'), 500); } else if (!v) { cats.forEach(c => c.e.remove()); cats = []; bubble.classList.remove('show'); } },
     say, wake,
     laser(x, y) { let any = false; for (const c of cats) { CA.fx.beam(eyes(c), { x, y }); any = true; } if (any) CA.audio.laser(); return any; },
-    horde(n) { if (!main()) return; for (let i = 0; i < n && cats.length < 7; i++) { const c = make(false); const h = home(); c.mode = 'free'; c.life = 7 + Math.random() * 3; c.x = Math.min(innerWidth - CW, h.x + Math.random() * 160); c.y = -CH - i * 90; c.vx = Math.random() * 300 - 150; c.w = Math.random() * 8 - 4; } wake(); },
+    horde(n) { if (!main()) return; for (let i = 0; i < n && cats.length < (CA.store.settings.lite ? 3 : 7); i++) { const c = make(false); const h = home(); c.mode = 'free'; c.life = 7 + Math.random() * 3; c.x = Math.min(innerWidth - CW, h.x + Math.random() * 160); c.y = -CH - i * 90; c.vx = Math.random() * 300 - 150; c.w = Math.random() * 8 - 4; } wake(); },
     den(x, y, ms) { const m = main(); if (!m) return; den = { x: x - CW / 2, y: y - CH / 2, until: performance.now() + ms }; if (m.mode === 'perch') { m.x = den.x; m.y = den.y; } wake(); setTimeout(wake, ms + 50); say('hole'); },
     jolt() { const m = main(); if (m && m.mode === 'perch') { m.mode = 'free'; m.rest = 0; m.vy = -620; m.vx = Math.random() * 260 - 130; m.w = Math.random() * 10 - 5; wake(); } }
   };
