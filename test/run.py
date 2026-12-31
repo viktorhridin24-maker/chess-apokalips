@@ -71,7 +71,7 @@ with sync_playwright() as p:
     # проигрыш: ферзя забрали — пробоина
     mv('52','54'); mv('57','55'); mv('41','85'); mv('87','86'); mv('12','13'); pg.evaluate("move('86','75')"); pg.wait_for_timeout(200)
     pg.evaluate("setup(false)"); pg.wait_for_timeout(200); mv('41','45'); pg.evaluate("move('47','45')"); pg.wait_for_timeout(900); snap('10-hole')
-    check('без ошибок', not errs); print(errs[:5])
+    check('кот виден', J("r.querySelector('.cat img').naturalWidth") == 252); check('без ошибок', not errs); print(errs[:5])
     # всплывающее окно
     q = c.new_page(); q.goto('chrome://extensions'); i = q.evaluate("document.querySelector('extensions-manager').shadowRoot.querySelector('extensions-item-list').shadowRoot.querySelector('extensions-item').id")
     q.set_viewport_size({'width': 360, 'height': 640}); q.goto(f'chrome-extension://{i}/popup/popup.html'); q.wait_for_timeout(300); check('окно: шесть фигур', q.locator('#slots button').count() == 6); q.locator('#slots button').nth(1).click(); q.screenshot(path=str(out / '11-popup.png'))

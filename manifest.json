@@ -1,14 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Chess Apokalips",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Апокалипсис на chess.com: скины, кот с лазерами, трещины, пламя, рояль и сундуки. Только веселье, никаких подсказок.",
   "permissions": ["storage"],
   "icons": { "48": "icons/48.png", "128": "icons/128.png" },
   "action": { "default_popup": "popup/popup.html", "default_icon": { "48": "icons/48.png", "128": "icons/128.png" } },
   "content_scripts": [{
     "matches": ["https://www.chess.com/*"],
-    "js": ["src/skins.js", "src/store.js", "src/audio.js", "src/board.js", "src/fx.js", "src/cat.js", "src/chest.js", "src/games.js", "src/toys.js", "src/main.js"],
+    "js": ["src/skins.js", "src/store.js", "src/audio.js", "src/board.js", "src/fx.js", "src/catpic.js", "src/cat.js", "src/chest.js", "src/games.js", "src/toys.js", "src/main.js"],
     "run_at": "document_idle"
   }],
   "browser_specific_settings": { "gecko": { "id": "chess-apokalips@vktrteam.net", "strict_min_version": "121.0" } }

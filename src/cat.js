@@ -1,33 +1,23 @@
-// Кот Копоть: сажа, один подпалённый ус и скверный характер.
+// Кот Персик: рыжий, печальный и очень опасный.
 (() => {
   const CA = (globalThis.CA ??= {});
-  const CW = 104, CH = 128;
-  const SVG = `<svg viewBox="0 0 104 128" width="104" height="128">
-    <path d="M84 104c16 2 20-16 10-24-4-3-9 1-6 5 4 6 1 10-8 8z" fill="#2a2523" stroke="#0d0b0a" stroke-width="2.500"/>
-    <path d="M30 62C20 78 18 100 22 118h60c4-18 2-40-8-56z" fill="#332d2a" stroke="#0d0b0a" stroke-width="2.500"/>
-    <path d="M40 82c-4 12-4 24-2 35h28c2-11 2-23-2-35z" fill="#5a504a"/>
-    <path d="M16 38L12 7l22 14c11-4 25-4 36 0L85 4l1 14-7 3 8 5c3 14 0 30-10 38-14 10-36 10-49 0C17 57 14 48 16 38z" fill="#332d2a" stroke="#0d0b0a" stroke-width="2.500" stroke-linejoin="round"/>
-    <path d="M18 15l10 9-9 9zM80 14l-9 10 6 2z" fill="#c4553a"/>
-    <path d="M85 4l1 14-7 3" fill="none" stroke="#ff7a2a" stroke-width="2" stroke-linecap="round"/>
-    <g class="eyes"><ellipse cx="36" cy="41" rx="11" ry="12" fill="#ffd23c" stroke="#0d0b0a" stroke-width="2"/><ellipse cx="67" cy="41" rx="11" ry="12" fill="#ffd23c" stroke="#0d0b0a" stroke-width="2"/>
-      <g class="pupils" fill="#0d0b0a"><ellipse cx="36" cy="41" rx="4" ry="7"/><ellipse cx="67" cy="41" rx="4" ry="7"/></g></g>
-    <path d="M48 53h7l-3.500 4zM51.500 57c0 5-7 6-9 2M51.500 57c0 5 7 6 9 2" fill="#c4553a" stroke="#0d0b0a" stroke-width="1.600" stroke-linecap="round"/>
-    <path d="M30 54L10 50M30 58L10 60M73 54l20-4M73 58l9 3 3-3 5 5" fill="none" stroke="#cfc6b6" stroke-width="1.300"/>
-    <ellipse cx="35" cy="118" rx="13" ry="8" fill="#5a504a" stroke="#0d0b0a" stroke-width="2.500"/><ellipse cx="69" cy="118" rx="13" ry="8" fill="#5a504a" stroke="#0d0b0a" stroke-width="2.500"/></svg>`;
+  const CW = 86, CH = 168;
+  // Глаза на снимке, в точках показа: отсюда бьют лучи.
+  const EYES = [25.3, 55.3], EYE_Y = 47.8;
   const LINES = {
     idle: ['я тут просто греюсь.', 'конь ходит странно. я тоже.', 'часы тикают. это не я.', 'если что, я был против.', 'у нас всё под контролем. почти.', 'доска тёплая. лягу здесь.', 'я не давлю. я сижу рядом.', 'пешки — это закуска?'],
     kill: ['минус один.', 'он сам упал.', 'пахнет палёным деревом.', 'я только посмотрел на него.', 'красиво разлетелось.'],
     loss: ['это была моя любимая.', 'мы её запомним.', 'так и было задумано. да?', 'я отвернусь.'],
     big: ['ОГО. ещё!', 'вот это бабах.', 'нас теперь много. терпи.'],
-    fire: ['кто включил пожар?', 'тепло. даже слишком.', 'быстрее. хвост дымится.', 'красный провод. или синий.'],
+    fire: ['кто включил пожар?', 'тепло. даже слишком.', 'быстрее. усы дымятся.', 'красный провод. или синий.'],
     win: ['мы спасли мир. где рыба?', 'я всё сделал сам.', 'апокалипсис отменяется.'],
     lose: ['ну, зато тепло.', 'мир всё равно был так себе.', 'ещё одну?'],
     drag: ['поставь где росло.', 'я не фигура.', 'меня нельзя рокировать.'],
     hole: ['тут сквозняк.', 'я нашёл выход. он чёрный.'],
-    hello: ['я Копоть. я слежу.']
+    hello: ['я Персик. я слежу.']
   };
   const pick = a => a[(Math.random() * a.length) | 0];
-  let root, bubble, cats = [], raf = 0, last = 0, sayT = 0, den = null, mouse = { x: 0, y: 0 }, idleT;
+  let root, bubble, cats = [], raf = 0, last = 0, sayT = 0, den = null, idleT;
 
   function home() {
     if (den && den.until > performance.now()) return den;
@@ -39,8 +29,8 @@
   }
   function make(main) {
     const e = document.createElement('div');
-    e.className = 'cat'; e.innerHTML = SVG; root.append(e);
-    const h = home(), c = { e, main, x: h.x, y: h.y, vx: 0, vy: 0, a: 0, w: 0, mode: 'perch', rest: 0, pupils: e.querySelector('.pupils') };
+    e.className = 'cat'; const pic = new Image(); pic.src = CA.catPic; pic.alt = ''; pic.draggable = false; e.append(pic); root.append(e);
+    const h = home(), c = { e, main, x: h.x, y: h.y, vx: 0, vy: 0, a: 0, w: 0, mode: 'perch', rest: 0 };
     e.addEventListener('pointerdown', ev => {
       ev.preventDefault(); ev.stopPropagation(); e.setPointerCapture(ev.pointerId);
       c.mode = 'drag'; c.dx = ev.clientX - c.x; c.dy = ev.clientY - c.y; c.tx = c.x; c.ty = c.y; CA.audio.meow(); if (Math.random() < .5) say('drag'); wake();
@@ -89,12 +79,11 @@
   }
   function eyes(c) {
     const cx = c.x + CW / 2, cy = c.y + CH / 2, s = Math.sin(c.a), k = Math.cos(c.a);
-    return [-16, 15].map(ox => { const oy = 41 - CH / 2; return { x: cx + ox * k - oy * s, y: cy + ox * s + oy * k }; });
+    return EYES.map(ex => { const ox = ex - CW / 2, oy = EYE_Y - CH / 2; return { x: cx + ox * k - oy * s, y: cy + ox * s + oy * k }; });
   }
   CA.cat = {
     init(r) {
       root = r.querySelector('#cats'); bubble = r.querySelector('#bubble');
-      addEventListener('pointermove', e => { mouse = { x: e.clientX, y: e.clientY }; for (const c of cats) { const a = Math.atan2(mouse.y - c.y - 41, mouse.x - c.x - CW / 2) - c.a; c.pupils.setAttribute('transform', `translate(${(Math.cos(a) * 5).toFixed(1)} ${(Math.sin(a) * 4).toFixed(1)})`); } }, { passive: true });
       addEventListener('resize', wake); addEventListener('scroll', wake, { passive: true });
       idleT = setInterval(() => { if (!document.hidden && main()?.mode === 'perch' && Math.random() < .5) say('idle'); }, 26000);
     },
