@@ -1,4 +1,4 @@
-// Забавы после победы: битва с ферзём, полиглот и макияж пешки.
+// Забавы после победы: битва с ферзём, полиглот, макияж пешки и Figure Ninja.
 (() => {
   const CA = (globalThis.CA ??= {});
   const R = (a, b) => a + Math.random() * (b - a);
@@ -22,7 +22,8 @@
     for (const [fn, title, text, pic] of [
       [boss, 'Битва с ферзём', 'Уворачивайтесь и стреляйте', img('q', { f: 'doom', wear: 0, seed: 5 })],
       [polyglot, 'Полиглот 2.0', 'Пять слов, пять языков', img('n', CA.store.skinFor('n'))],
-      [makeup, 'Макияж пешки', 'Накрасьте и выпустите на доску', img('p', CA.store.skinFor('p'))]
+      [makeup, 'Макияж пешки', 'Накрасьте и выпустите на доску', img('p', CA.store.skinFor('p'))],
+      [ninja, 'Figure Ninja', 'Режьте чужих, берегите своих', img('r', CA.store.skinFor('r'))]
     ]) { const b = button('pick', '', fn); b.append(pic, el('strong', '', title), el('span', '', text)); list.append(b); }
     box.append(el('h2', '', 'Мир спасён. Во что сыграем?'), el('p', 'sub', reward && CA.store.settings.chests ? 'За победу в забаве — ещё один сундук.' : 'Тренировка: сундуки дают только после выигранной партии.'), list,
       row(button('ghost', reward && CA.store.settings.chests ? 'Сразу к сундуку' : 'Закрыть', leave)));
@@ -106,6 +107,87 @@
       g.fillStyle = '#0e0b09'; g.fillRect(14, 12, W - 28, 16); g.fillStyle = '#ff5a1f'; g.fillRect(16, 14, (W - 32) * Math.max(0, s.hp / s.max), 12);
       for (let i = 0; i < 5; i++) { g.globalAlpha = i < s.life ? 1 : .2; g.drawImage(P, 12 + i * 30, H - 38, 30, 30); } g.globalAlpha = 1;
       if (s.flash > 0 && !CA.fx.calm.matches) { g.fillStyle = 'rgba(255,90,31,.25)'; g.fillRect(0, 0, W, H); }
+    }
+    CA.audio.startLoop();
+    stop = () => { cancelAnimationFrame(raf); CA.audio.stopLoop(); };
+    raf = requestAnimationFrame(frame);
+  }
+
+  // ——— Figure Ninja ———
+  function ninja() {
+    clean();
+    const W = 760, H = 540, GOAL = 100, S = 112, VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 12 }, lite = CA.store.settings.lite;
+    const c = el('canvas', 'arena wide'), g = c.getContext('2d'); c.width = W; c.height = H; c.setAttribute('aria-label', 'Figure Ninja');
+    const mySide = CA.board.el ? CA.board.mine() : 'w', foe = mySide === 'w' ? 'b' : 'w';
+    const pic = (t, my) => img(t, my ? CA.store.skinFor(t) : null, my ? mySide : foe);
+    const legend = el('div', 'legend'), tag = (cls, text, my) => { const n = el('span', cls); n.append(pic('n', my), text); return n; };
+    legend.append(tag('foe', 'красный круг: режьте', false), tag('own', 'голубой круг: не троньте', true));
+    box.append(el('h2', 'small', 'Figure Ninja'), legend, c, el('p', 'sub', `Зажмите кнопку мыши и рубите. Наберите ${GOAL} очков за 45 секунд.`), row(button('ghost', 'Убрать клинок', () => done(false, 'Клинок в ножнах', 'Фигуры перевели дух.', ninja))));
+    // Ореол печём заранее: тень на каждом кадре старому компьютеру не по силам.
+    const bank = {};
+    const sprite = (t, my) => {
+      const key = t + my; if (bank[key]) return bank[key];
+      const im = pic(t, my), k = el('canvas'); k.width = k.height = 128; const p = k.getContext('2d');
+      const bake = () => { p.clearRect(0, 0, 128, 128); p.beginPath(); p.arc(64, 64, 58, 0, 7); p.fillStyle = my ? 'rgba(63,182,232,.24)' : 'rgba(255,72,32,.26)'; p.fill(); p.lineWidth = 4; p.strokeStyle = my ? '#3fb6e8' : '#ff4820'; p.stroke(); p.drawImage(im, 14, 11, 100, 100); };
+      im.onload = bake; if (im.complete) bake(); return bank[key] = k;
+    };
+    for (const t of 'pnbrqk') { sprite(t, true); sprite(t, false); }
+    const s = { score: 0, life: 3, time: 45, things: [], halves: [], bits: [], words: [], trail: [], next: .5, flash: 0, over: false, W, H };
+    CA.games.state = s;
+    let blade = null, combo = 0, raf = 0, last = performance.now(), beep = 6;
+    const at = e => { const r = c.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H, t: performance.now() }; };
+    const word = (x, y, text, col, big) => s.words.push({ x, y, text, col, big, t: 1 });
+    function cut(o, a) {
+      o.dead = true;
+      for (const side of [-1, 1]) s.halves.push({ k: o.k, x: o.x, y: o.y, a: o.a, cut: a - o.a, side, vx: o.vx * .5 - Math.sin(a) * side * 75, vy: Math.min(o.vy, 0) * .4 + Math.cos(a) * side * 75 - 70, w: o.w * .4 + side * 1.1, t: 2 });
+      for (let i = 0; i < (lite ? 4 : 14); i++) s.bits.push({ x: o.x, y: o.y, vx: R(-230, 230), vy: R(-260, 120), t: R(.3, .7), col: o.my ? '#3fb6e8' : pick(['#ff5a1f', '#fffaf0', '#c8ff3d']) });
+      if (o.my) { s.life--; combo = 0; s.flash = .3; CA.audio.boom(.6); word(o.x, o.y, 'Это же свой!', '#ff5a1f', true); }
+      else { combo++; const v = VAL[o.type]; s.score += v; CA.audio.crack(); CA.audio.note(64 + Math.min(combo, 8) * 2); word(o.x, o.y, '+' + v, '#c8ff3d', v > 4); }
+    }
+    function endCombo() { if (combo >= 3) { s.score += combo; const p = s.trail.at(-1) ?? { x: W / 2, y: H / 2 }; word(p.x, p.y - 34, `Серия ×${combo}: +${combo}`, '#ffd23c', true); } combo = 0; }
+    c.addEventListener('pointerdown', e => { e.preventDefault(); c.setPointerCapture(e.pointerId); combo = 0; blade = at(e); s.trail = [blade]; });
+    c.addEventListener('pointermove', e => {
+      if (!blade || s.over) return;
+      const p = at(e), dx = p.x - blade.x, dy = p.y - blade.y, L = Math.hypot(dx, dy); if (L < 5) return;
+      for (const o of s.things) { if (o.dead) continue; const u = Math.max(0, Math.min(1, ((o.x - blade.x) * dx + (o.y - blade.y) * dy) / (L * L))); if (Math.hypot(blade.x + u * dx - o.x, blade.y + u * dy - o.y) < S * .4) cut(o, Math.atan2(dy, dx)); }
+      blade = p; s.trail.push(p); if (s.trail.length > 24) s.trail.shift();
+    });
+    for (const t of ['pointerup', 'pointercancel']) c.addEventListener(t, () => { if (blade) endCombo(); blade = null; });
+    function toss() {
+      const hard = 1 - s.time / 45, n = pick(hard > .5 ? [2, 3, 3, 4] : [1, 2, 2, 3]);
+      for (let i = 0; i < n; i++) {
+        const my = Math.random() < .24 + hard * .1, type = pick([...'ppppnnnbbbrrqk']), x = 80 + (W - 160) * ((i + R(.15, .85)) / n), up = R(H * .58, H * .88);
+        s.things.push({ my, type, k: sprite(type, my), x, y: H + 50 + i * 26, vx: (W / 2 - x) * R(-.05, .2), vy: -Math.sqrt(2 * 560 * up), a: R(-.5, .5), w: R(-2.2, 2.2) });
+      }
+      s.next = R(1.15, 1.5) - hard * .4;
+    }
+    const stamp = (o, clip) => { g.save(); g.translate(o.x, o.y); g.rotate(o.a); if (clip) { g.rotate(o.cut); g.beginPath(); g.rect(-S, o.side < 0 ? -S : 0, S * 2, S); g.clip(); g.rotate(-o.cut); } g.drawImage(o.k, -S / 2, -S / 2, S, S); g.restore(); };
+    function frame(now) {
+      const dt = Math.min(.034, (now - last) / 1000); last = now; s.time -= dt; s.flash -= dt;
+      if (s.time < beep - 1 && s.time > 0) { beep--; CA.audio.beep(); }
+      if ((s.next -= dt) < 0) toss();
+      for (const o of [...s.things, ...s.halves]) { o.vy += 560 * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.a += o.w * dt; }
+      for (const h of s.halves) h.t -= dt; for (const b of s.bits) { b.vy += 500 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.t -= dt; } for (const w of s.words) { w.t -= dt; w.y -= 42 * dt; }
+      s.things = s.things.filter(o => !o.dead && !(o.vy > 0 && o.y > H + 60)); s.halves = s.halves.filter(h => h.t > 0 && h.y < H + 90); s.bits = s.bits.filter(b => b.t > 0); s.words = s.words.filter(w => w.t > 0); s.trail = s.trail.filter(p => now - p.t < 130);
+      draw();
+      if (s.score >= GOAL || s.life <= 0 || s.time <= 0) {
+        if (blade) endCombo(); blade = null; s.over = true; const w = s.life > 0 && s.score >= GOAL;
+        return done(w, w ? 'Вы — мастер клинка!' : s.life <= 0 ? 'Своих не бьют!' : 'Время вышло', w ? `Набрано очков: ${s.score}. В запасе осталось ${Math.ceil(s.time)} с.` : `Набрано очков: ${s.score} из ${GOAL}.`, ninja);
+      }
+      raf = requestAnimationFrame(frame);
+    }
+    function draw() {
+      const q = 95; for (let y = 0; y < 6; y++) for (let x = 0; x < 8; x++) { g.fillStyle = (x + y) % 2 ? '#241c18' : '#30261f'; g.fillRect(x * q, y * q, q, q); }
+      for (const h of s.halves) { g.globalAlpha = Math.min(1, h.t * 2); stamp(h, true); } g.globalAlpha = 1;
+      for (const o of s.things) stamp(o);
+      for (const b of s.bits) { g.fillStyle = b.col; g.fillRect(b.x - 3, b.y - 3, 6, 6); }
+      if (s.trail.length > 1) { g.lineCap = 'round'; for (const [w, col] of [[13, 'rgba(63,182,232,.45)'], [5, '#fffaf0']]) for (let i = 1; i < s.trail.length; i++) { g.strokeStyle = col; g.lineWidth = w * i / s.trail.length; g.beginPath(); g.moveTo(s.trail[i - 1].x, s.trail[i - 1].y); g.lineTo(s.trail[i].x, s.trail[i].y); g.stroke(); } }
+      g.textAlign = 'center'; for (const w of s.words) { g.globalAlpha = Math.min(1, w.t * 2); g.font = `900 ${w.big ? 30 : 23}px "Trebuchet MS",sans-serif`; g.lineWidth = 6; g.strokeStyle = '#0e0b09'; const x = Math.max(100, Math.min(W - 100, w.x)); g.strokeText(w.text, x, w.y); g.fillStyle = w.col; g.fillText(w.text, x, w.y); } g.globalAlpha = 1;
+      g.fillStyle = '#0e0b09'; g.fillRect(14, 12, 260, 18); g.fillStyle = '#c8ff3d'; g.fillRect(16, 14, 256 * Math.min(1, s.score / GOAL), 14);
+      g.font = '900 24px "Trebuchet MS",sans-serif'; g.textAlign = 'left'; g.fillStyle = '#fffaf0'; g.fillText(`${s.score} / ${GOAL}`, 16, 56);
+      g.textAlign = 'center'; g.font = '900 36px "Trebuchet MS",sans-serif'; g.fillStyle = s.time < 6 ? '#ff5a1f' : '#fffaf0'; g.fillText(Math.max(0, Math.ceil(s.time)), W / 2, 42);
+      for (let i = 0; i < 3; i++) { g.globalAlpha = i < s.life ? 1 : .18; g.drawImage(sprite('p', true), W - 52 - i * 44, 10, 40, 40); } g.globalAlpha = 1;
+      if (s.flash > 0 && !CA.fx.calm.matches) { g.fillStyle = 'rgba(255,72,32,.28)'; g.fillRect(0, 0, W, H); }
     }
     CA.audio.startLoop();
     stop = () => { cancelAnimationFrame(raf); CA.audio.stopLoop(); };
