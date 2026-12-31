@@ -1,6 +1,6 @@
 *{box-sizing:border-box}body{width:360px;margin:0;background:#17130f;color:#e2d9c6;font:14px/1.4 "Trebuchet MS","Segoe UI",sans-serif}
 header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:#ff5a1f;color:#17130f}
-h1{margin:0;font:900 25px/1 Impact,"Arial Narrow",sans-serif}h2{margin:0 0 8px;font-size:14px;color:#ff8a55}
+h1{margin:0;font:900 25px/1 Impact,"Arial Narrow",sans-serif}h1 small{font:600 13px/1 "Trebuchet MS",sans-serif}h2{margin:0 0 8px;font-size:14px;color:#ff8a55}
 section{padding:14px 16px 4px}label{cursor:pointer}input{accent-color:#c8ff3d}header input{accent-color:#17130f}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:7px 10px}.vol{display:flex;gap:10px;align-items:center;margin:12px 0 4px}.vol input{flex:1}
 #slots{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:6px;background:#332c25;padding:8px 10px}button:hover{background:#453c32}button:focus-visible{outline:3px solid #3fb6e8}

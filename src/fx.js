@@ -86,7 +86,7 @@
     for (let y = 0; y <= c; y++) P.push(Array.from({ length: c + 1 }, (_, x) => [(x + (x % c ? R(-.28, .28) : 0)) / c, (y + (y % c ? R(-.28, .28) : 0)) / c]));
     for (let y = 0; y < c; y++) for (let x = 0; x < c; x++) {
       const poly = [P[y][x], P[y][x + 1], P[y + 1][x + 1], P[y + 1][x]], gx = poly.reduce((a, p) => a + p[0], 0) / 4, gy = poly.reduce((a, p) => a + p[1], 0) / 4;
-      shards.push({ im, poly, gx, gy, s, x: rect.x + gx * s, y: rect.y + gy * s, vx: R(-70, 70), vy: R(-60, 20), a: 0, w: R(-5, 5), t: R(5, 7), wait: .55 + y * .11 + R(0, .16), hit: false });
+      shards.push({ im, poly, gx, gy, s, x: rect.x + gx * s, y: rect.y + gy * s, vx: R(-70, 70), vy: R(-60, 20), a: 0, w: R(-5, 5), t: R(5, 7), wait: .55 + y * .11 + R(0, .16), hit: Math.random() > .3 });
     }
     setTimeout(() => puff(rect.x + s / 2, rect.y + s * .8, 18, s / 3), 700);
     wake();
@@ -95,6 +95,21 @@
     if (lite()) n = n / 3 | 0;
     for (let i = 0; i < n; i++) dust.push({ x, y, vx: R(-120, 120), vy: R(-130, 60), r: R(size * .4, size), t: R(.4, 1), T: 1 });
     wake();
+  }
+  // Целая фигура в полёте и её разрез надвое — для кошачьего ниндзя.
+  function toss(url, x, y, vx, vy, s) {
+    const o = { im: image(url), poly: [[0, 0], [1, 0], [1, 1], [0, 1]], gx: .5, gy: .5, s, x, y, vx, vy, a: R(-.4, .4), w: R(-2.5, 2.5), t: 4, g: 900, hit: true, free: true };
+    shards.push(o); wake(); return o;
+  }
+  function slice(o) {
+    if (o.t <= 0) return; o.t = 0;
+    const a = R(0, 3.14), c = Math.cos(a), d = Math.sin(a);
+    for (const k of [-1, 1]) {
+      const poly = [[.5 + c, .5 + d], [.5 + c - d * k, .5 + d + c * k], [.5 - c - d * k, .5 - d + c * k], [.5 - c, .5 - d]];
+      const u = Math.cos(o.a), v = Math.sin(o.a), nx = -d * k, ny = c * k;
+      shards.push({ ...o, poly, t: 1.5, vx: o.vx + (nx * u - ny * v) * 120, vy: -60 + (nx * v + ny * u) * 120, w: o.w * .4 + k * 1.5 });
+    }
+    puff(o.x, o.y, 6, 12);
   }
   function beam(from, to) { beams.push({ from, to, t: .42 }); wake(); }
   function hole(x, y, r = 92, life = 9) {
@@ -131,9 +146,9 @@
     for (const s of shards) {
       const held = s.wait > 0; if (held) s.wait -= dt;
       else {
-      s.t -= dt; s.vy += 1250 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.a += s.w * dt;
+      s.t -= dt; s.vy += (s.g ?? 1250) * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.a += s.w * dt;
       const wall = s.x < 6 || s.x > W - 6, floor = s.y > H - 10;
-      if (wall || floor) {
+      if (!s.free && (wall || floor)) {
         if (!s.hit && Math.hypot(s.vx, s.vy) > 420 && Math.random() < .35) crackAt(Math.max(4, Math.min(W - 4, s.x)), Math.min(H - 4, s.y), R(50, 110));
         s.hit = true;
         if (wall) { s.vx *= -.45; s.x = Math.max(7, Math.min(W - 7, s.x)); }
@@ -164,7 +179,7 @@
       fireC = root.querySelector('#fire'); fxC = root.querySelector('#fx'); fire = fireC.getContext('2d'); g = fxC.getContext('2d');
       resize(); addEventListener('resize', resize);
     },
-    resize, crumble, shatter, crackAt, puff, beam, hole, calm,
+    resize, toss, slice, crumble, shatter, crackAt, puff, beam, hole, calm,
     fire(v) { heatGoal = v; if (v) wake(); },
     clear() { shards = []; dust = []; beams = []; cracks = []; holes = []; heatGoal = heat = 0; wake(); }
   };

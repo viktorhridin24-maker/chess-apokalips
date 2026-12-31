@@ -4,7 +4,7 @@
   const starter = { p: 'cherry', n: 'swamp', b: 'malachite', r: 'rust', q: 'ink', k: 'ash' };
   const items = Object.entries(starter).map(([t, f], i) => ({ id: 'start-' + t, t, f, wear: .05, seed: 101 + i * 7 }));
   const DEFAULTS = {
-    settings: { on: true, skins: true, cat: true, destruction: true, fire: true, feed: true, chests: true, games: true, music: true, lite: false, volume: .5 },
+    settings: { on: true, skins: true, cat: true, antics: true, destruction: true, fire: true, feed: true, chests: true, games: true, music: true, lite: false, volume: .5 },
     inventory: items,
     equipped: Object.fromEntries(items.map(i => [i.t, i.id])),
     chests: 3

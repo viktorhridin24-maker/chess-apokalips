@@ -46,6 +46,7 @@
   }
   CA.audio = {
     laser: () => tone(1500, 160, .32, 'sawtooth', .18),
+    zap: () => tone(1900, 420, .13, 'sawtooth', .08),
     boom: (k = 1) => { hiss(.6 * k, 1400, .6 * k); tone(110, 30, .4 * k, 'sine', .5); },
     crack: () => { hiss(.07, 5000, .35); hiss(.05, 3000, .25, .08); },
     tick: () => tone(1700, 1200, .03, 'square', .1),

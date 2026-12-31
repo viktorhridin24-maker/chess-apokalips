@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Chess Apokalips",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Апокалипсис на chess.com: скины, кот с лазерами, трещины, пламя, рояль и сундуки. Только веселье, никаких подсказок.",
   "permissions": ["storage"],
   "icons": { "48": "icons/48.png", "128": "icons/128.png" },

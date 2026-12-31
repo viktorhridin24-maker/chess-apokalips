@@ -14,6 +14,12 @@
     lose: ['ну, зато тепло.', 'мир всё равно был так себе.', 'ещё одну?'],
     drag: ['поставь где росло.', 'я не фигура.', 'меня нельзя рокировать.'],
     hole: ['тут сквозняк.', 'я нашёл выход. он чёрный.'],
+    ninja: ['я тоже так умею.', 'фрукты? нет. фигуры.', 'вжух.'],
+    cursor: ['стой. стрелка.', 'это моя мышь.', 'не дёргайся.'],
+    clones: ['нас стало больше.', 'который из них я?', 'теневое копирование.'],
+    jump: ['прыг.', 'я кузнечик.'], gallop: ['тыгыдык.', 'мне срочно туда. и обратно.'], flip: ['сальто. десять баллов.', 'приземлился. почти.'],
+    spin: ['балет — это серьёзно.', 'у меня кружится всё.'], dance: ['это мой трек.', 'лапки вверх.'], giant: ['я ферзь.', 'смотри, какой большой.'],
+    disco: ['дискотека конца света.', 'включаю светомузыку.'], nap: ['ходи тише. я сплю.', 'разбудишь при мате.'], blink: ['меня тут нет.', 'телепорт по диагонали.'],
     hello: ['я маэстро Гато. я слежу.']
   };
   const pick = a => a[(Math.random() * a.length) | 0];
@@ -57,12 +63,19 @@
         if (c.y >= B - 1 && Math.abs(c.vx) < 25) c.rest += dt;
         if (c.main ? c.rest > .9 : (c.life -= dt) < 0) { if (c.main) { c.mode = 'perch'; c.a = Math.atan2(Math.sin(c.a), Math.cos(c.a)); } else { CA.fx.puff(c.x + CW / 2, c.y + CH / 2, 10, 24); c.e.remove(); cats.splice(cats.indexOf(c), 1); } }
         moving = true;
+      } else if (c.mode === 'act') {
+        c.t += dt; const h = home(), p = Math.min(1, c.t / c.dur), o = c.act(p, h);
+        c.x = h.x + (c.off ?? 0) + (o.x ?? 0); c.y = h.y + (o.y ?? 0); c.a = o.a ?? 0; c.sx = o.sx ?? 1; c.sy = o.sy ?? 1; moving = true;
+        if (p === 1) {
+          c.a = 0; c.mode = 'perch'; c.sx = c.sy = 1;
+          if (!c.main) { CA.fx.puff(c.x + CW / 2, c.y + CH / 2, 8, 22); c.e.remove(); cats.splice(cats.indexOf(c), 1); continue; }
+        }
       } else {
         const h = home(), k = Math.min(1, dt * 5), d = Math.hypot(h.x - c.x, h.y - c.y);
         c.x += (h.x - c.x) * k; c.y += (h.y - c.y) * k; c.a += -c.a * k; c.vx = c.vy = 0;
         if (d > .5 || Math.abs(c.a) > .01) moving = true;
       }
-      c.e.style.transform = `translate(${c.x.toFixed(1)}px,${c.y.toFixed(1)}px) rotate(${c.a.toFixed(3)}rad)`;
+      c.e.style.transform = `translate(${c.x.toFixed(1)}px,${c.y.toFixed(1)}px) rotate(${c.a.toFixed(3)}rad)` + (c.mode === 'act' ? ` translateY(${(CH * (1 - c.sy) / 2).toFixed(1)}px) scale(${c.sx.toFixed(3)},${c.sy.toFixed(3)})` : '');
     }
     const m = main(); if (m) place(m);
     raf = moving && cats.length ? requestAnimationFrame(tick) : 0;
@@ -70,7 +83,7 @@
   const main = () => cats.find(c => c.main);
   function place(m) {
     const w = bubble.offsetWidth || 180;
-    bubble.style.transform = `translate(${Math.max(6, Math.min(innerWidth - w - 6, m.x + CW / 2 - w / 2))}px,${Math.max(6, m.y - bubble.offsetHeight - 12)}px)`;
+    bubble.style.transform = `translate(${Math.max(6, Math.min(innerWidth - w - 6, m.x + CW / 2 - w / 2))}px,${Math.max(6, m.y - bubble.offsetHeight - 12 - (m.mode === 'act' ? CH * Math.max(0, m.sy - 1) : 0))}px)`;
   }
   function say(kind) {
     const m = main(); if (!m || !LINES[kind]) return;
@@ -81,8 +94,70 @@
     const cx = c.x + CW / 2, cy = c.y + CH / 2, s = Math.sin(c.a), k = Math.cos(c.a);
     return EYES.map(ex => { const ox = ex - CW / 2, oy = EYE_Y - CH / 2; return { x: cx + ox * k - oy * s, y: cy + ox * s + oy * k }; });
   }
-  // Фигура подпрыгивает, летит к коту и вылетает за пределы доски: там её встречают лучи.
+  // Взятая фигура подпрыгивает, летит к коту и вылетает за пределы доски: там её встречают лучи.
   let flyers = [], fraf = 0, flast = 0;
+  // ——— Выходки: каждые пять секунд маэстро чем-нибудь да занят ———
+  const TAU = Math.PI * 2, up = p => Math.sin(Math.PI * p);
+  // Кривая получает долю времени 0…1 и возвращает сдвиг, поворот и растяжение; в 0 и 1 всё на месте.
+  const MOVES = {
+    jump: [2.1, p => { const h = Math.abs(Math.sin(p * 3 * Math.PI)), q = h < .25 ? (.25 - h) * up(p) : 0; return { y: -150 * h, sx: 1 + q * 1.3, sy: 1 - q * 1.5 }; }],
+    gallop: [2.6, (p, h) => { const room = Math.min(300, innerWidth - h.x - CW - 12), d = room > 80 ? room : -Math.min(300, h.x - 12); return { x: d * up(p), y: -34 * Math.abs(Math.sin(p * 7 * Math.PI)), a: .2 * Math.cos(p * Math.PI) * Math.sign(d) * up(Math.min(1, p * 2) / 2) * up(p) ** .3 }; }],
+    flip: [1.2, p => ({ y: -210 * up(p), a: TAU * p })],
+    spin: [2, p => ({ y: -26 * up(p), sx: Math.cos(TAU * 5 * p * p * (3 - 2 * p)) })],
+    dance: [2.8, p => ({ x: 20 * Math.sin(p * 4 * TAU) * up(p), y: -22 * Math.abs(Math.sin(p * 8 * Math.PI)), a: .3 * Math.sin(p * 4 * TAU) * up(p) ** .5 })],
+    giant: [2.2, p => { const k = 1 + .75 * Math.min(1, up(p) * 1.6); return { sx: k, sy: k }; }],
+    disco: [2.8, p => ({ y: -110 * Math.min(1, up(p) * 1.8) + 8 * Math.sin(p * 6 * TAU) * up(p), a: .1 * Math.sin(p * 3 * TAU) * up(p) })],
+    nap: [3.6, p => { const k = Math.min(1, up(p) * 4); return { y: 42 * k, a: -1.5 * k, sy: 1 + .035 * Math.sin(p * 4 * TAU) * k }; }],
+    blink: [2.4, (p, h) => { const away = p > .22 && p < .78, e = Math.min(Math.abs(p - .22), Math.abs(p - .78)) / .1; return { x: away ? (innerWidth - h.x - CW > 170 ? 150 : -150) : 0, y: away ? -170 : 0, sx: Math.min(1, e), sy: Math.min(1, e) }; }]
+  };
+  const START = {
+    flip: () => CA.audio.swish(.6), jump: () => CA.audio.bonk(), spin: () => CA.audio.swish(.4), giant: () => CA.audio.meow(), nap: () => CA.audio.purr(),
+    blink: c => { for (const at of [.22, .78]) later(at * 2400, () => { CA.fx.puff(c.x + CW / 2, c.y + CH / 2, 9, 20); CA.audio.swish(.5); }); },
+    disco: () => { for (let i = 0; i < 9; i++) later(400 + i * 220, () => { const m = main(), a = i * .7 - 1.2, x = m.x + CW / 2, y = m.y + 50; CA.fx.beam(eyes(m), { x: x + Math.cos(a) * 420, y: y + Math.sin(a) * 420 }); CA.audio.zap(); }); }
+  };
+  const later = (ms, f) => setTimeout(() => { if (main() && CA.store.settings.on) f(); }, ms);
+  function perform(c, name) { c.mode = 'act'; c.act = MOVES[name][1]; c.dur = MOVES[name][0]; c.t = 0; START[name]?.(c); wake(); }
+  let mouse = null, bag = [];
+  const SPECIAL = {
+    // Фигуры взлетают сбоку от доски, чтобы не закрывать партию.
+    ninja() {
+      const b = CA.board.box(), H = innerHeight, l = b && innerWidth - b.right > 300 ? b.right + 150 : 60, r = innerWidth - 50, n = CA.store.settings.lite ? 3 : 6;
+      const foe = CA.board.mine() === 'w' ? 'b' : 'w';
+      for (let i = 0; i < n; i++) later(i * 150, () => {
+        const x = l + (r - l) * (i * 2.6 % n + .5) / n, o = CA.fx.toss(CA.skins.svg(pick([...'pnbrq']), { f: pick(['cherry', 'swamp', 'hive', 'aurora', 'zebra']), wear: 0, seed: 7 + i }, foe), x, H + 30, Math.random() * 60 - 30, -Math.sqrt(1800 * H * (.45 + Math.random() * .25)), 64);
+        later(760, () => { CA.fx.beam(eyes(main()), { x: o.x, y: o.y }); CA.audio.zap(); CA.fx.slice(o); });
+      });
+    },
+    cursor() {
+      for (let i = 0; i < 5; i++) later(i * 330, () => {
+        if (!mouse) return; const x = mouse.x + Math.random() * 16 - 8, y = mouse.y + Math.random() * 16 - 8;
+        CA.fx.beam(eyes(main()), { x, y }); CA.audio.zap(); CA.fx.puff(x, y, 4, 8);
+      });
+    },
+    clones() {
+      const h = home(), n = CA.store.settings.lite ? 1 : 4, name = pick(['dance', 'jump', 'flip']); let placed = 0;
+      for (const k of [1, 2, 3, 4, -1, -2]) {
+        const x = h.x + k * (CW + 6); if (placed === n || x < 4 || x + CW > innerWidth - 4) continue;
+        const c = make(false); c.e.classList.add('clone'); c.off = k * (CW + 6); placed++; perform(c, name); CA.fx.puff(x + CW / 2, h.y + CH / 2, 6, 18);
+      }
+      perform(main(), name); CA.audio.meow();
+    }
+  };
+  const NAMES = [...Object.keys(SPECIAL), ...Object.keys(MOVES)];
+  function antic(name) {
+    const m = main(); if (!m || m.mode !== 'perch') return false;
+    if (!NAMES.includes(name)) {
+      if (!bag.length) bag = NAMES.map(n => [Math.random(), n]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+      name = bag.pop(); if (name === 'cursor' && !mouse) name = 'jump';
+    }
+    SPECIAL[name] ? SPECIAL[name]() : perform(m, name);
+    if (Math.random() < .5) say(name);
+    CA.cat.lastAntic = name; return true;
+  }
+  function bored() {
+    const s = CA.store.settings;
+    if (s.on && s.cat && s.antics && !document.hidden && !CA.fx.calm.matches && !CA.games.open && !CA.chest.open && !(den && den.until > performance.now())) antic();
+  }
   function launch(rect, url, onExit) {
     const e = document.createElement('div'); e.className = 'flyer';
     const im = new Image(); im.src = url; im.alt = ''; e.append(im); root.append(e);
@@ -111,10 +186,13 @@
     fraf = flyers.length ? requestAnimationFrame(flyTick) : 0;
   }
   CA.cat = {
-    launch,
+    launch, antic,
     init(r) {
       root = r.querySelector('#cats'); bubble = r.querySelector('#bubble');
       addEventListener('resize', wake); addEventListener('scroll', wake, { passive: true });
+      addEventListener('pointermove', e => { mouse = e.pointerType === 'touch' ? null : { x: e.clientX, y: e.clientY }; }, { passive: true, capture: true });
+      document.documentElement.addEventListener('pointerleave', () => { mouse = null; });
+      setInterval(bored, 5000);
       idleT = setInterval(() => { if (!document.hidden && main()?.mode === 'perch' && Math.random() < .5) { say('idle'); if (CA.store.settings.music && Math.random() < .6) CA.audio.purr(); } }, 26000);
     },
     show(v) { if (v && !main()) { make(true); wake(); setTimeout(() => say('hello'), 500); } else if (!v) { cats.forEach(c => c.e.remove()); cats = []; bubble.classList.remove('show'); } },

@@ -21,5 +21,6 @@
     try { const [tab] = await api.tabs.query({ active: true, currentWindow: true }); const r = await api.tabs.sendMessage(tab.id, { ca: b.dataset.a }); if (!r?.ok) throw 0; window.close(); }
     catch { $('#msg').textContent = 'Откройте chess.com с доской на экране и обновите страницу.'; }
   });
+  $('#ver').textContent = api.runtime.getManifest().version;
   store.watch(draw); draw();
 })();

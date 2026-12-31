@@ -14,7 +14,7 @@
     #root{position:absolute;inset:0;overflow:hidden;font:600 14px/1.3 "Trebuchet MS","Segoe UI",sans-serif;color:var(--ash)}
     canvas#fire,canvas#fx{position:absolute;inset:0;width:100%;height:100%}
     .cat{position:absolute;left:0;top:0;width:86px;height:168px;pointer-events:none;cursor:grab;touch-action:none;filter:drop-shadow(0 8px 6px #0007);will-change:transform}
-    .lite .cat{filter:none}.cat:active{cursor:grabbing}.flyer{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}.flyer img{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 4px #0008)}
+    .lite .cat{filter:none}.cat:active{cursor:grabbing}.cat.clone{pointer-events:none}.flyer{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}.flyer img{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 4px #0008)}
     .cat img{display:block;width:100%;height:100%;pointer-events:none}.cat{pointer-events:auto}
     #bubble{position:absolute;left:0;top:0;max-width:220px;padding:9px 13px;background:#fffaf0;color:#17130f;border-radius:12px;font-size:15px;text-align:center;opacity:0;transition:opacity .15s}
     #bubble.show{opacity:1}#bubble:after{content:"";position:absolute;left:calc(50% - 7px);bottom:-7px;border:7px solid transparent;border-top-color:#fffaf0;border-bottom:0}
@@ -74,14 +74,21 @@
   const imagesOk = await new Promise(r => { const i = new Image(); i.onload = () => r(true); i.onerror = () => r(false); i.src = skins.svg('p', null, 'w'); });
   // Павшего короля прячем отдельным правилом, сами фигуры сайта не трогаем.
   const tomb = document.createElement('style'); document.head.append(tomb);
-  let buried = false;
-  const revive = () => { tomb.textContent = ''; buried = false; for (const c of board.hidden) board.hide(c, false); };
-  function bury(code, rect) {
+  let grave = null, demoKing = 0;
+  const revive = () => { tomb.textContent = ''; grave = null; };
+  // Король мёртв ровно в матовой позиции, сколько бы раз сайт ни перерисовал доску;
+  // при листании партии назад он снова цел.
+  function mourn() {
+    if (!grave) return;
+    const now = board.signature();
+    if (Date.now() - grave.t < 1500) grave.sig = now; // последний ход мог ещё доезжать
+    const q = `.piece.${grave.code}.square-${grave.sq}`;
+    tomb.textContent = now === grave.sig ? `wc-chess-board ${q},chess-board ${q}{opacity:0!important;visibility:hidden!important}` : '';
+  }
+  function bury(code, sq, rect) {
     if (!on('destruction')) return;
     const url = board.picture(code) ?? skins.svg('k', null, code[0]);
-    audio.crack(); fx.crumble(rect, url); buried = true;
-    board.hide(code, true);
-    tomb.textContent = `wc-chess-board .piece.${code},chess-board .piece.${code},.piece.${code}{opacity:0!important;visibility:hidden!important}`;
+    audio.crack(); fx.crumble(rect, url); grave = { code, sq, t: Date.now(), sig: '' }; mourn();
     setTimeout(() => audio.boom(1.1), 620);
   }
   CA.applySkins = () => {
@@ -143,25 +150,26 @@
 
   board.on('board', apply);
   // Новая партия важнее забав: всё, что закрывает доску, немедленно убирается.
-  const clearDesk = () => { clearTimeout(after); games.close(); if (chest.auto) chest.close(); if (buried) revive(); };
-  board.on('move', clearDesk);
-  board.on('mate', d => bury(d.loser + 'k', d.rect));
-  board.on('step', () => audio.move());
-  board.on('newgame', () => { clearDesk(); chest.close(); audio.start(); endDoom(); fx.clear(); cat.wake(); });
+  const clearDesk = () => { clearTimeout(after); games.close(); if (chest.auto) chest.close(); };
+  board.on('position', mourn);
+  board.on('mate', d => bury(d.loser + 'k', d.sq, d.rect));
+  board.on('step', () => { clearDesk(); audio.move(); });
+  board.on('newgame', () => { clearDesk(); clearTimeout(demoKing); revive(); chest.close(); audio.start(); endDoom(); fx.clear(); cat.wake(); });
   board.on('capture', capture);
   board.on('clock', ({ sec, ticking }) => {
     if (demo || !on('fire')) return;
     if (toys.doom.on ? sec > 20 : false) return endDoom();
     if (toys.doom.on || (ticking && sec <= 15)) { if (!toys.doom.on) cat.say('fire'); clock(sec); }
   });
-  board.on('gameover', ({ result, played }) => { if (played) finish(result, true, buried); else endDoom(); });
+  board.on('gameover', ({ result, played }) => { if (played) finish(result, true, !!grave); else endDoom(); });
 
   const act = {
     piano: toys.piano, note: toys.note,
     chest: () => { if (store.chests) chest.show(); else cat.say('idle'); },
     boom: () => { const b = board.box(); if (b) capture({ code: (board.mine() === 'w' ? 'b' : 'w') + 'q', by: board.mine() + 'n', byMe: true, rect: { x: b.left + b.width * .5, y: b.top + b.height * .375, w: b.width / 8, h: b.width / 8 } }); },
     games: () => games.hub(),
-    king: () => { const c = (board.mine() === 'w' ? 'b' : 'w') + 'k', sq = board.squareOf(c); if (!sq || buried) return; bury(c, board.rect(sq)); setTimeout(() => toys.judge('win', true), 1300); setTimeout(revive, 6500); },
+    king: () => { const c = (board.mine() === 'w' ? 'b' : 'w') + 'k', sq = board.squareOf(c); if (!sq || grave) return; bury(c, sq, board.rect(sq)); setTimeout(() => toys.judge('win', true), 1300); demoKing = setTimeout(revive, 6500); },
+    antic: name => cat.antic(name),
     hole, fire: () => {
       if (demo) return; let s = 15; cat.say('fire');
       demo = setInterval(() => { s -= .1; if (s <= 0) { clearInterval(demo); demo = 0; endDoom(); } else clock(s); }, 100); clock(s);
@@ -173,7 +181,7 @@
     const k = { KeyP: 'piano', KeyT: 'note' }[e.code]; if (k) { e.preventDefault(); e.stopPropagation(); act[k](); }
   }, true);
   const rt = (globalThis.browser ?? chrome).runtime;
-  rt.onMessage.addListener((m, _s, reply) => { if (m?.ca && Object.hasOwn(act, m.ca)) { const ok = !!board.el && store.settings.on; if (ok) act[m.ca](); reply({ ok }); } });
+  rt.onMessage.addListener((m, _s, reply) => { if (m?.ca && Object.hasOwn(act, m.ca)) { const ok = !!board.el && store.settings.on; if (ok) act[m.ca](m.arg); reply({ ok }); } });
   store.watch(apply);
   apply(); board.start();
 })();

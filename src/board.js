@@ -38,7 +38,8 @@
     if (!cur) { if (retries++ < 12) { clearTimeout(timer); timer = setTimeout(settle, 70); } return; }
     retries = 0;
     if (cur.size < 2) return;
-    const old = prev; prev = cur;
+    const old = prev; prev = cur; timer = 0;
+    emit('position');
     if (isStart(cur)) {
       if (!old || !isStart(old) || ended) { liveMoves = 0; ended = mated = false; mateSeen = 0; lastSec = null; emit('newgame'); }
       return;
@@ -99,8 +100,10 @@
   }
 
   // Мат виден по решётке в записи последнего хода; окно итога приходит позже.
+  const lastNode = () => [...document.querySelectorAll('[class*="move-list"] .node, [class*="move-list"] [data-ply]')].filter(visible).at(-1);
+  const moverOf = n => /white-move/.test(n?.className) ? 'w' : /black-move/.test(n?.className) ? 'b' : lastMover;
   function mateSign() {
-    const n = [...document.querySelectorAll('[class*="move-list"] .node, [class*="move-list"] [data-ply]')].filter(visible).at(-1);
+    const n = lastNode();
     return !!n && n.textContent.trim().endsWith('#');
   }
   const mateText = t => /checkmate|(^|[^а-яёіїґ])мат(ом)?(?![а-яёіїґ])/i.test(t);
@@ -124,7 +127,7 @@
       emit('clock', { sec, ticking: lastSec !== null && sec < lastSec && lastSec - sec < 3 });
       lastSec = sec;
     }
-    if (!ended && liveMoves >= 4 && !mated && mateSign()) { mateSeen ||= Date.now(); if (lastMover && Date.now() - mateSeen > 250) mate(lastMover === 'w' ? 'b' : 'w'); }
+    if (!ended && liveMoves >= 4 && !mated && mateSign()) { mateSeen ||= Date.now(); const by = moverOf(lastNode()); if (by && !timer && Date.now() - mateSeen > 250) mate(by === 'w' ? 'b' : 'w'); }
     if (!ended) {
       const res = result();
       if (res) {
@@ -138,11 +141,5 @@
     }
   }
 
-  // Прячем фигуры нужного вида прямо в DOM, а не только правилом стиля: так дубль не останется.
-  const hidden = new Set();
-  function hide(code, v) {
-    for (const p of document.querySelectorAll('.piece.' + code)) p.style.setProperty('visibility', v ? 'hidden' : '', 'important');
-    v ? hidden.add(code) : hidden.delete(code);
-  }
-  CA.board = { on, mine, name, rect, picture, hide, get hidden() { return [...hidden]; }, squareOf: code => [...(prev ?? [])].find(([, c]) => c === code)?.[0], get el() { return el; }, box: () => el?.isConnected ? el.getBoundingClientRect() : null, start() { poll(); setInterval(poll, 120); } };
+  CA.board = { on, mine, name, rect, picture, signature: () => [...(prev ?? [])].map(([q, c]) => q + c).sort().join(), squareOf: code => [...(prev ?? [])].find(([, c]) => c === code)?.[0], get el() { return el; }, box: () => el?.isConnected ? el.getBoundingClientRect() : null, start() { poll(); setInterval(poll, 120); } };
 })();
