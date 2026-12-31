@@ -138,14 +138,14 @@
     const at = e => { const r = c.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H, t: performance.now() }; };
     const word = (x, y, text, col, big) => s.words.push({ x, y, text, col, big, t: 1 });
     function cut(o, a) {
-      o.dead = true;
+      o.dead = true; CA.audio.swish(o.my ? .5 : 1);
       for (const side of [-1, 1]) s.halves.push({ k: o.k, x: o.x, y: o.y, a: o.a, cut: a - o.a, side, vx: o.vx * .5 - Math.sin(a) * side * 75, vy: Math.min(o.vy, 0) * .4 + Math.cos(a) * side * 75 - 70, w: o.w * .4 + side * 1.1, t: 2 });
       for (let i = 0; i < (lite ? 4 : 14); i++) s.bits.push({ x: o.x, y: o.y, vx: R(-230, 230), vy: R(-260, 120), t: R(.3, .7), col: o.my ? '#3fb6e8' : pick(['#ff5a1f', '#fffaf0', '#c8ff3d']) });
       if (o.my) { s.life--; combo = 0; s.flash = .3; CA.audio.boom(.6); word(o.x, o.y, 'Это же свой!', '#ff5a1f', true); }
       else { combo++; const v = VAL[o.type]; s.score += v; CA.audio.crack(); CA.audio.note(64 + Math.min(combo, 8) * 2); word(o.x, o.y, '+' + v, '#c8ff3d', v > 4); }
     }
     function endCombo() { if (combo >= 3) { s.score += combo; const p = s.trail.at(-1) ?? { x: W / 2, y: H / 2 }; word(p.x, p.y - 34, `Серия ×${combo}: +${combo}`, '#ffd23c', true); } combo = 0; }
-    c.addEventListener('pointerdown', e => { e.preventDefault(); c.setPointerCapture(e.pointerId); combo = 0; blade = at(e); s.trail = [blade]; });
+    c.addEventListener('pointerdown', e => { e.preventDefault(); c.setPointerCapture(e.pointerId); combo = 0; blade = at(e); s.trail = [blade]; CA.audio.swish(.35); });
     c.addEventListener('pointermove', e => {
       if (!blade || s.over) return;
       const p = at(e), dx = p.x - blade.x, dy = p.y - blade.y, L = Math.hypot(dx, dy); if (L < 5) return;
@@ -274,6 +274,7 @@
     const at = e => { const r = view.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * N, (e.clientY - r.top) / r.height * N]; };
     const save = () => { const cp = c => { const k = mk(); k.getContext('2d').drawImage(c, 0, 0); return k; }; hist.push([cp(paint), cp(deco)]); if (hist.length > 12) hist.shift(); };
     function dab(a, b) {
+      if (tool !== 'wash' && (dab.t = (dab.t || 0) + 1) % 3 === 0) CA.audio.brush();
       const p = paint.getContext('2d'); p.save(); p.lineCap = 'round'; p.lineWidth = size; p.strokeStyle = p.fillStyle = color;
       if (tool === 'wash') p.globalCompositeOperation = 'destination-out';
       if (tool === 'blush') { const q = p.createRadialGradient(...b, 0, ...b, size * 1.8); q.addColorStop(0, color + '30'); q.addColorStop(1, color + '00'); p.fillStyle = q; p.beginPath(); p.arc(...b, size * 1.8, 0, 7); p.fill(); }
