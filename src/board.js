@@ -138,5 +138,11 @@
     }
   }
 
-  CA.board = { on, mine, name, rect, picture, squareOf: code => [...(prev ?? [])].find(([, c]) => c === code)?.[0], get el() { return el; }, box: () => el?.isConnected ? el.getBoundingClientRect() : null, start() { poll(); setInterval(poll, 120); } };
+  // Прячем фигуры нужного вида прямо в DOM, а не только правилом стиля: так дубль не останется.
+  const hidden = new Set();
+  function hide(code, v) {
+    for (const p of document.querySelectorAll('.piece.' + code)) p.style.setProperty('visibility', v ? 'hidden' : '', 'important');
+    v ? hidden.add(code) : hidden.delete(code);
+  }
+  CA.board = { on, mine, name, rect, picture, hide, get hidden() { return [...hidden]; }, squareOf: code => [...(prev ?? [])].find(([, c]) => c === code)?.[0], get el() { return el; }, box: () => el?.isConnected ? el.getBoundingClientRect() : null, start() { poll(); setInterval(poll, 120); } };
 })();

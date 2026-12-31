@@ -81,7 +81,37 @@
     const cx = c.x + CW / 2, cy = c.y + CH / 2, s = Math.sin(c.a), k = Math.cos(c.a);
     return EYES.map(ex => { const ox = ex - CW / 2, oy = EYE_Y - CH / 2; return { x: cx + ox * k - oy * s, y: cy + ox * s + oy * k }; });
   }
+  // Фигура подпрыгивает, летит к коту и вылетает за пределы доски: там её встречают лучи.
+  let flyers = [], fraf = 0, flast = 0;
+  function launch(rect, url, onExit) {
+    const e = document.createElement('div'); e.className = 'flyer';
+    const im = new Image(); im.src = url; im.alt = ''; e.append(im); root.append(e);
+    const s = rect.w;
+    flyers.push({ e, s, x: rect.x + s / 2, y: rect.y + s / 2, vx: 0, vy: -560, t: 0, onExit, url });
+    if (!fraf) { flast = performance.now(); fraf = requestAnimationFrame(flyTick); }
+  }
+  function flyTick(now) {
+    const dt = Math.min(.033, (now - flast) / 1000); flast = now;
+    const m = main(), box = CA.board.box();
+    const tx = m ? m.x + CW / 2 : innerWidth - 60, ty = m ? m.y + 56 : innerHeight - 90;
+    for (const f of flyers) {
+      f.t += dt;
+      if (f.t < .26) { f.vy += 1500 * dt; f.x += f.vx * dt; f.y += f.vy * dt; }
+      else {
+        const dx = tx - f.x, dy = ty - f.y, d = Math.hypot(dx, dy) || 1, sp = Math.min(1150, 320 + f.t * 900), k = Math.min(1, dt * 7);
+        f.vx += (dx / d * sp - f.vx) * k; f.vy += (dy / d * sp - f.vy) * k; f.x += f.vx * dt; f.y += f.vy * dt;
+      }
+      f.e.style.transform = `translate(${(f.x - f.s / 2).toFixed(1)}px,${(f.y - f.s / 2).toFixed(1)}px)`;
+      f.e.style.width = f.e.style.height = f.s + 'px';
+      // Выход за границу доски — момент выстрела. Если доски нет, смотрим на край окна.
+      const out = box ? (f.x < box.left || f.x > box.right || f.y < box.top || f.y > box.bottom) : (f.y < 0);
+      if (out || f.t > 2.6) { f.dead = true; f.e.remove(); f.onExit(f.x, f.y); }
+    }
+    flyers = flyers.filter(f => !f.dead);
+    fraf = flyers.length ? requestAnimationFrame(flyTick) : 0;
+  }
   CA.cat = {
+    launch,
     init(r) {
       root = r.querySelector('#cats'); bubble = r.querySelector('#bubble');
       addEventListener('resize', wake); addEventListener('scroll', wake, { passive: true });

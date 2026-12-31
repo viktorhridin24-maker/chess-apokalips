@@ -14,7 +14,8 @@
     #root{position:absolute;inset:0;overflow:hidden;font:600 14px/1.3 "Trebuchet MS","Segoe UI",sans-serif;color:var(--ash)}
     canvas#fire,canvas#fx{position:absolute;inset:0;width:100%;height:100%}
     .cat{position:absolute;left:0;top:0;width:86px;height:168px;pointer-events:none;cursor:grab;touch-action:none;filter:drop-shadow(0 8px 6px #0007);will-change:transform}
-    .lite .cat{filter:none}.cat:active{cursor:grabbing}.cat img{display:block;width:100%;height:100%;pointer-events:none}.cat{pointer-events:auto}
+    .lite .cat{filter:none}.cat:active{cursor:grabbing}.flyer{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}.flyer img{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 4px #0008)}
+    .cat img{display:block;width:100%;height:100%;pointer-events:none}.cat{pointer-events:auto}
     #bubble{position:absolute;left:0;top:0;max-width:220px;padding:9px 13px;background:#fffaf0;color:#17130f;border-radius:12px;font-size:15px;text-align:center;opacity:0;transition:opacity .15s}
     #bubble.show{opacity:1}#bubble:after{content:"";position:absolute;left:calc(50% - 7px);bottom:-7px;border:7px solid transparent;border-top-color:#fffaf0;border-bottom:0}
     #feed{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
@@ -74,12 +75,13 @@
   // Павшего короля прячем отдельным правилом, сами фигуры сайта не трогаем.
   const tomb = document.createElement('style'); document.head.append(tomb);
   let buried = false;
-  const revive = () => { tomb.textContent = ''; buried = false; };
+  const revive = () => { tomb.textContent = ''; buried = false; for (const c of board.hidden) board.hide(c, false); };
   function bury(code, rect) {
     if (!on('destruction')) return;
     const url = board.picture(code) ?? skins.svg('k', null, code[0]);
     audio.crack(); fx.crumble(rect, url); buried = true;
-    tomb.textContent = `wc-chess-board .piece.${code},chess-board .piece.${code}{opacity:0!important}`;
+    board.hide(code, true);
+    tomb.textContent = `wc-chess-board .piece.${code},chess-board .piece.${code},.piece.${code}{opacity:0!important;visibility:hidden!important}`;
     setTimeout(() => audio.boom(1.1), 620);
   }
   CA.applySkins = () => {
@@ -111,11 +113,11 @@
     if (!store.settings.on) return;
     const { code, rect, byMe } = d, x = rect.x + rect.w / 2, y = rect.y + rect.h / 2, big = 'qr'.includes(code[1]);
     if (on('feed')) toys.kill(d);
-    const hit = byMe && on('cat') && cat.laser(x, y);
-    if (on('destruction')) setTimeout(() => {
-      fx.shatter(rect, skins.svg(code[1], !byMe && store.settings.skins ? store.skinFor(code[1]) : null, code[0])); audio.boom(big ? 1.3 : .7);
-      if (big) fx.crackAt(x < innerWidth / 2 ? 8 : innerWidth - 8, y, 190);
-    }, hit ? 90 : 0);
+    const url = skins.svg(code[1], !byMe && store.settings.skins ? store.skinFor(code[1]) : null, code[0]);
+    const blast = (bx, by, r) => { fx.shatter({ x: bx - r.w / 2, y: by - r.h / 2, w: r.w, h: r.h }, url); audio.boom(big ? 1.3 : .7); if (big) fx.crackAt(bx < innerWidth / 2 ? 8 : innerWidth - 8, by, 190); };
+    if (on('destruction') && on('cat')) cat.launch(rect, url, (ex, ey) => { cat.laser(ex, ey); blast(ex, ey, rect); });
+    else if (on('destruction')) setTimeout(() => blast(x, y, rect), 0);
+    else if (on('cat')) cat.laser(x, y);
     if (!on('cat')) return;
     if (big && byMe) { cat.horde(4); cat.say('big'); }
     else if (big) { hole(); }

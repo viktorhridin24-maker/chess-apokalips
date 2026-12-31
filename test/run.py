@@ -36,7 +36,7 @@ with sync_playwright() as p:
         if i % 10 in (0, 5) or i < 45: pg.evaluate("t=>document.querySelector('#my').textContent=t", f'0:{i/10:04.1f}'); pg.wait_for_timeout(130)
     check('отсчёт включён', J("r.querySelector('#root').classList.contains('doom')")); snap('3-fire')
     mv('61', '34'); pg.evaluate("document.querySelector('#san').textContent='Bc4#'"); pg.wait_for_timeout(1150); snap('4-king')
-    check('король осыпался', pg.evaluate("getComputedStyle(document.querySelector('.piece.bk')).opacity") == '0'); check('свой король цел', pg.evaluate("getComputedStyle(document.querySelector('.piece.wk')).opacity") == '1')
+    check('дубля короля нет', pg.evaluate("[...document.querySelectorAll('.piece.bk')].filter(p=>{const s=getComputedStyle(p);return s.visibility!=='hidden'&&s.opacity!=='0'}).length") == 0); check('король осыпался', pg.evaluate("getComputedStyle(document.querySelector('.piece.bk')).opacity") == '0'); check('свой король цел', pg.evaluate("getComputedStyle(document.querySelector('.piece.wk')).opacity") == '1')
     pg.evaluate("over('White Won by checkmate')"); pg.wait_for_timeout(700); check('победа', J("r.querySelector('#verdict').className") == 'show win' and 'Спецназ' in J("r.querySelector('#verdict').textContent") and 'viktor' in J("r.querySelector('#verdict').textContent")); check('пожар потушен', not J("r.querySelector('#root').classList.contains('doom')")); snap('4-win')
     pg.wait_for_timeout(4600); check('выбор забав', J("r.querySelectorAll('.pick').length") == 4); snap('5-hub')
     J("r.querySelectorAll('.pick')[1].click()"); pg.wait_for_timeout(200); snap('5-poly')
