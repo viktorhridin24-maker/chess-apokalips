@@ -85,7 +85,7 @@
     init(r) {
       root = r.querySelector('#cats'); bubble = r.querySelector('#bubble');
       addEventListener('resize', wake); addEventListener('scroll', wake, { passive: true });
-      idleT = setInterval(() => { if (!document.hidden && main()?.mode === 'perch' && Math.random() < .5) say('idle'); }, 26000);
+      idleT = setInterval(() => { if (!document.hidden && main()?.mode === 'perch' && Math.random() < .5) { say('idle'); if (CA.store.settings.music && Math.random() < .6) CA.audio.purr(); } }, 26000);
     },
     show(v) { if (v && !main()) { make(true); wake(); setTimeout(() => say('hello'), 500); } else if (!v) { cats.forEach(c => c.e.remove()); cats = []; bubble.classList.remove('show'); } },
     say, wake,

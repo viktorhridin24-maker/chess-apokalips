@@ -144,7 +144,8 @@
   const clearDesk = () => { clearTimeout(after); games.close(); if (chest.auto) chest.close(); if (buried) revive(); };
   board.on('move', clearDesk);
   board.on('mate', d => bury(d.loser + 'k', d.rect));
-  board.on('newgame', () => { clearDesk(); chest.close(); endDoom(); fx.clear(); cat.wake(); });
+  board.on('step', () => audio.move());
+  board.on('newgame', () => { clearDesk(); chest.close(); audio.start(); endDoom(); fx.clear(); cat.wake(); });
   board.on('capture', capture);
   board.on('clock', ({ sec, ticking }) => {
     if (demo || !on('fire')) return;

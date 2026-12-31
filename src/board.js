@@ -48,7 +48,7 @@
     if (!changed.length) return;
     // Ход меняет 2–4 клетки; премув может склеить два хода. Больше — позицию просто перелистнули.
     if (changed.length > 7 || cur.size > old.size) return;
-    if (!ended) { liveMoves++; const to = changed.map(s => cur.get(s)).filter(Boolean); if (to.length && to.every(c => c[0] === to[0][0])) lastMover = to[0][0]; }
+    if (!ended) { liveMoves++; emit('step'); const to = changed.map(s => cur.get(s)).filter(Boolean); if (to.length && to.every(c => c[0] === to[0][0])) lastMover = to[0][0]; }
     emit('move');
     for (const c of 'wb') {
       let lost = count(old, c) - count(cur, c);
